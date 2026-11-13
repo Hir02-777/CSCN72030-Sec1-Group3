@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NeuroGuard.Core\NeuroGuard.Core.csproj" />
+    <ProjectReference Include="..\NeuroGuard.Devices\NeuroGuard.Devices.csproj" />
+    <ProjectReference Include="..\NeuroGuard.Monitoring\NeuroGuard.Monitoring.csproj" />
+    <ProjectReference Include="..\NeuroGuard.Data\NeuroGuard.Data.csproj" />
+  </ItemGroup>
+</Project>
