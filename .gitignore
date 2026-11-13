@@ -1,0 +1,14 @@
+# .NET build output
+bin/
+obj/
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+
+# IDEs / OS
+.vs/
+.idea/
+.DS_Store
+*.user
