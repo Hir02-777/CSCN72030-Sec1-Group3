@@ -37,6 +37,28 @@ The app reads one line per second from each CSV in `data/` (copied next to the e
 `neuroguard.db` next to the exe (`src/NeuroGuard.App/bin/Debug/net8.0/`).
 See [docs/tests/sprint1-smoke-test.md](docs/tests/sprint1-smoke-test.md) for what to expect on screen.
 
+### Release builds (demo)
+
+**Windows** – self-contained, no .NET install needed:
+
+```bash
+dotnet publish src/NeuroGuard.App -c Release -r win-x64 --self-contained true -o publish/win-x64
+```
+
+Copy `publish/win-x64` to the Windows PC and run `NeuroGuard.App.exe`. Windows warns about an unknown
+publisher (the build is unsigned): choose "More info → Run anyway".
+
+**macOS** – framework-dependent (needs the [.NET 8 runtime](https://dotnet.microsoft.com/download/dotnet/8.0)):
+
+```bash
+dotnet publish src/NeuroGuard.App -c Release -o publish/osx-fd
+cd publish/osx-fd && dotnet NeuroGuard.App.dll
+```
+
+The self-contained `osx-arm64` build is currently killed by macOS at launch (see
+[Sprint 1 notes](docs/sprints/sprint1.md#open-issues-for-sprint-2)), so use the build above.
+In both cases `data/*.csv` ships next to the app and `neuroguard.db` is created there on first run.
+
 ## Project structure
 
 | Path | Contents |

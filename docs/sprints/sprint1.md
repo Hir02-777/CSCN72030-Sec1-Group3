@@ -54,3 +54,14 @@ end-to-end slice: CSV → HeartRateMonitor → MessageBus → AlertManager / Mai
    acknowledgement enough?
 4. Should the DB location be configurable (it is currently next to the exe)?
 5. Do we want a retention/cleanup policy for `Readings` (one row per device per second)?
+
+## Open issues for Sprint 2
+
+1. **Self-contained macOS build is killed at launch.** `dotnet publish -r osx-arm64 --self-contained true`
+   builds, but macOS kills the app at launch (exit 137, before any app code runs), even after re-signing.
+   Code signatures and architecture check out and nothing is quarantined, and a self-contained
+   hello-world runs fine, so the cause is still unknown.
+   **Workaround:** use the framework-dependent build (`dotnet publish src/NeuroGuard.App -c Release -o publish/osx-fd`,
+   then `dotnet NeuroGuard.App.dll`), which needs the .NET 8 runtime. The Windows self-contained build is not affected.
+   Next steps: try an `.app` bundle with a proper `Info.plist`, Developer ID signing and notarisation, and check the
+   macOS crash and kernel logs on a clean machine.

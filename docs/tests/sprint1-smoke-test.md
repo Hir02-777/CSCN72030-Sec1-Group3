@@ -22,9 +22,15 @@ Expected: the test passes, which means
 
 ## 2. Manual (GUI)
 
-```bash
-dotnet run --project src/NeuroGuard.App
-```
+Start the app in one of these ways:
+
+| Where | How |
+|---|---|
+| From source (any OS with the .NET 8 SDK) | `dotnet run --project src/NeuroGuard.App` |
+| Windows release build (self-contained, no .NET needed) | `dotnet publish src/NeuroGuard.App -c Release -r win-x64 --self-contained true -o publish/win-x64`, then run `publish/win-x64/NeuroGuard.App.exe` (unsigned: "More info → Run anyway") |
+| macOS release build (framework-dependent, needs the .NET 8 runtime) | `dotnet publish src/NeuroGuard.App -c Release -o publish/osx-fd`, then `cd publish/osx-fd && dotnet NeuroGuard.App.dll` |
+
+Do not use the self-contained `osx-arm64` build for now: macOS kills it at launch (open issue for Sprint 2).
 
 The window opens on **Overview** (Bed 3 · Patient P-003, mode chip "Critical", live clock). Each device
 publishes one reading per second; the CSVs loop after 60 s. What to expect for heart rate
@@ -52,7 +58,8 @@ The banner always shows the most severe, then newest, **Active** alarm. Check al
 - **Sidebar**: Alarms, Controls, Logs, Settings and Logout show "Coming in Sprint 2"; Overview returns.
 - **Status is never colour only**: every pill, banner and timeline entry shows a word and an icon.
 
-Then check the database (written next to the exe):
+Then check the database (written next to the app: `src/NeuroGuard.App/bin/Debug/net8.0/` when run from
+source, otherwise inside the `publish/…` folder):
 
 ```bash
 sqlite3 src/NeuroGuard.App/bin/Debug/net8.0/neuroguard.db \
