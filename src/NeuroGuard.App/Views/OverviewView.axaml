@@ -3,21 +3,76 @@
              xmlns:vm="using:NeuroGuard.App.ViewModels"
              x:Class="NeuroGuard.App.Views.OverviewView"
              x:DataType="vm:OverviewViewModel">
-  <ScrollViewer>
-    <StackPanel Margin="{StaticResource Padding.Page}" Spacing="16">
-      <!-- Header -->
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="2">
-          <TextBlock Classes="pageTitle" Text="{Binding Title}" />
-          <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
+  <UserControl.Resources>
+    <!-- Label + status pill (icon + word) over the big value -->
+    <DataTemplate x:Key="VitalRowTemplate" x:DataType="vm:VitalRowViewModel">
+      <StackPanel Spacing="2">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="secondary" Text="{Binding Label}" VerticalAlignment="Center" />
+          <Border Classes="pill" Classes.warning="{Binding IsWarning}" Classes.alarm="{Binding IsAlarm}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding IsNormal}" />
+              <PathIcon Data="{StaticResource Icon.Alert}" IsVisible="{Binding IsWarning}" />
+              <PathIcon Data="{StaticResource Icon.AlertCircle}" IsVisible="{Binding IsAlarm}" />
+              <TextBlock Text="{Binding StatusText}" />
+            </StackPanel>
+          </Border>
         </StackPanel>
-        <Border Grid.Column="1" Classes="chip" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Classes="value" Text="{Binding ValueText}" />
+          <TextBlock Classes="unit" Text="{Binding Unit}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid Margin="{StaticResource Padding.Page}" RowDefinitions="Auto,Auto,*">
+    <!-- Header: title + subtitle, mode chip + clock -->
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+        <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+        <Border Classes="chip">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <PathIcon Data="{StaticResource Icon.Pulse}" Width="12" Height="12" />
             <TextBlock Text="{Binding Mode}" />
           </StackPanel>
         </Border>
-      </Grid>
-    </StackPanel>
-  </ScrollViewer>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <PathIcon Data="{StaticResource Icon.Clock}" Width="14" Height="14" Foreground="{StaticResource Brush.TextSecondary}" />
+          <TextBlock Classes="secondary" Text="{Binding ClockText}" VerticalAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*" RowDefinitions="Auto,16,*">
+      <!-- a) Vital Signs -->
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,4" />
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <ContentControl Content="{Binding HeartRate}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+              <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.HeartPulse}" /></Border>
+            </Grid>
+          </Border>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <ContentControl Content="{Binding BloodPressure}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+              <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Gauge}" /></Border>
+            </Grid>
+          </Border>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+              <ContentControl Content="{Binding SpO2}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+              <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
 </UserControl>
