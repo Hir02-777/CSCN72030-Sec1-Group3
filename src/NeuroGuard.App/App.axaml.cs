@@ -1,12 +1,20 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using NeuroGuard.Core.Devices;
+using NeuroGuard.Core.Messaging;
+using NeuroGuard.Data;
+using NeuroGuard.Devices;
+using NeuroGuard.Monitoring;
 
 namespace NeuroGuard.App;
 
-/// <summary>Avalonia application; the composition root lives here.</summary>
+/// <summary>Avalonia application and composition root: creates the bus and every component on it.</summary>
 public partial class App : Application
 {
+    private const string PatientId = "P003"; // Bed 3
+    private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(1);
+
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -14,7 +22,29 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow();
+        {
+            var baseDir = AppContext.BaseDirectory;
+            var bus = new MessageBus();
+            bus.HandlerFailed += (ex, message) => Console.Error.WriteLine($"Handler failed for {message.GetType().Name}: {ex.Message}");
+
+            var logger = new DatabaseLogger(bus, Path.Combine(baseDir, "neuroguard.db"));
+            var alertManager = new AlertManager(bus);
+            Action<string> warn = Console.Error.WriteLine;
+            IDevice[] devices =
+            {
+                new HeartRateMonitor("HR-01", PatientId, Path.Combine(baseDir, "data", "heart_rate.csv"), bus, onWarning: warn),
+            };
+
+            var window = new MainWindow(bus, devices);
+            window.Opened += (_, _) => { foreach (var d in devices) d.Start(ReadInterval); };
+            desktop.MainWindow = window;
+            desktop.Exit += (_, _) =>
+            {
+                foreach (var d in devices) d.Stop();
+                alertManager.Dispose();
+                logger.Dispose();
+            };
+        }
 
         base.OnFrameworkInitializationCompleted();
     }
