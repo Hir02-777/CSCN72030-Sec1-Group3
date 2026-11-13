@@ -33,6 +33,8 @@ public partial class App : Application
             IDevice[] devices =
             {
                 new HeartRateMonitor("HR-01", PatientId, Path.Combine(baseDir, "data", "heart_rate.csv"), bus, onWarning: warn),
+                new BloodPressureMonitor("BP-01", PatientId, Path.Combine(baseDir, "data", "blood_pressure.csv"), bus, onWarning: warn),
+                new PulseOximeter("OX-01", PatientId, Path.Combine(baseDir, "data", "spo2.csv"), bus, onWarning: warn),
             };
 
             var window = new MainWindow(bus, devices);
