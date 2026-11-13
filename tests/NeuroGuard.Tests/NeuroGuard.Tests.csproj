@@ -12,6 +12,9 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\data\*.csv" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\NeuroGuard.Core\NeuroGuard.Core.csproj" />
     <ProjectReference Include="..\..\src\NeuroGuard.Devices\NeuroGuard.Devices.csproj" />
     <ProjectReference Include="..\..\src\NeuroGuard.Monitoring\NeuroGuard.Monitoring.csproj" />
