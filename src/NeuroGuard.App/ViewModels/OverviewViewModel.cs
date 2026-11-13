@@ -1,5 +1,7 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
 using NeuroGuard.Core.Time;
@@ -12,6 +14,11 @@ namespace NeuroGuard.App.ViewModels;
 /// </summary>
 public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 {
+    /// <summary>Most alarms kept in the timeline.</summary>
+    public const int MaxTimelineItems = 50;
+
+    private readonly IMessageBus _bus;
+    private readonly string _nurseId;
     private readonly IClock _clock;
     private readonly Action<Action> _post;
     private readonly Dictionary<string, VitalRowViewModel> _rows;
@@ -19,9 +26,11 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
     /// <summary>Creates the page and subscribes to <paramref name="bus"/>.</summary>
     /// <param name="post">Runs an action on the UI thread.</param>
-    public OverviewViewModel(IMessageBus bus, IEnumerable<IDevice> devices, IClock clock, Action<Action> post)
+    /// <param name="nurseId">Nurse recorded on acknowledgements.</param>
+    public OverviewViewModel(IMessageBus bus, IEnumerable<IDevice> devices, IClock clock, Action<Action> post, string nurseId)
     {
-        ArgumentNullException.ThrowIfNull(bus);
+        _bus = bus ?? throw new ArgumentNullException(nameof(bus));
+        _nurseId = nurseId;
         _clock = clock;
         _post = post;
         _rows = devices.ToDictionary(d => d.Id, d => new VitalRowViewModel(d));
@@ -58,6 +67,24 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     /// <summary>SpO2 row, if attached.</summary>
     public VitalRowViewModel? SpO2 { get; }
 
+    /// <summary>Alarm Timeline, newest first.</summary>
+    public ObservableCollection<AlarmItemViewModel> Alarms { get; } = new();
+
+    /// <summary>True when the timeline is empty.</summary>
+    public bool HasNoAlarms => Alarms.Count == 0;
+
+    /// <summary>Alarm shown in the banner: the most severe, then newest, Active alarm.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBanner), nameof(BannerIsWarning))]
+    [NotifyCanExecuteChangedFor(nameof(AcknowledgeCommand))]
+    private AlarmItemViewModel? _bannerAlarm;
+
+    /// <summary>True while an alarm is Active (not acknowledged, not cleared).</summary>
+    public bool HasBanner => BannerAlarm is not null;
+
+    /// <summary>True when the banner shows a warning rather than an alarm.</summary>
+    public bool BannerIsWarning => BannerAlarm?.Severity == AlarmSeverity.Warning;
+
     /// <summary>Live clock text in the header.</summary>
     [ObservableProperty]
     private string _clockText = "";
@@ -73,6 +100,34 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     private void OnAlarm(AlarmMessage alarm)
     {
         if (_rows.TryGetValue(alarm.DeviceId, out var row)) row.ApplyAlarm(alarm);
+
+        var item = Alarms.FirstOrDefault(a => a.AlarmId == alarm.AlarmId);
+        if (item is not null) item.Apply(alarm);
+        else if (alarm.State == AlarmState.Active)
+        {
+            Alarms.Insert(0, new AlarmItemViewModel(alarm));
+            if (Alarms.Count > MaxTimelineItems) Alarms.RemoveAt(Alarms.Count - 1);
+            OnPropertyChanged(nameof(HasNoAlarms));
+        }
+
+        BannerAlarm = Alarms.Where(a => a.IsActive)
+            .OrderByDescending(a => a.Severity)
+            .ThenByDescending(a => a.Started)
+            .FirstOrDefault();
+    }
+
+    /// <summary>Publishes an acknowledgement for the banner alarm; the AlertManager records it.</summary>
+    [RelayCommand(CanExecute = nameof(HasBanner))]
+    private void Acknowledge()
+    {
+        if (BannerAlarm is not { } shown) return;
+        _bus.Publish(shown.Raised with
+        {
+            State = AlarmState.Acknowledged,
+            NurseId = _nurseId,
+            Source = "MainDashboard",
+            Timestamp = _clock.Now,
+        });
     }
 
     /// <summary>Unsubscribes from the bus.</summary>

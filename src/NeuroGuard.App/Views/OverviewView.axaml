@@ -47,6 +47,28 @@
       </StackPanel>
     </Grid>
 
+    <!-- Alarm banner: only while an alarm is Active -->
+    <Border Grid.Row="1" Classes="banner" Classes.warning="{Binding BannerIsWarning}" IsVisible="{Binding HasBanner}" Margin="0,0,0,16">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <PathIcon Data="{StaticResource Icon.Alert}" Width="20" Height="20" Margin="0,0,12,0"
+                  Foreground="{StaticResource Brush.Alarm.Text}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+          <TextBlock FontSize="{StaticResource FontSize.CardTitle}" FontWeight="Bold" Text="{Binding BannerAlarm.Reason}" />
+          <TextBlock Classes="caption" Foreground="{StaticResource Brush.Text}">
+            <Run Text="{Binding BannerAlarm.SeverityText}" FontWeight="SemiBold" />
+            <Run Text=" · " />
+            <Run Text="{Binding BannerAlarm.StartedText}" />
+          </TextBlock>
+        </StackPanel>
+        <Button Grid.Column="2" Classes="primary" Command="{Binding AcknowledgeCommand}" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Data="{StaticResource Icon.Check}" Width="14" Height="14" Foreground="White" />
+            <TextBlock Text="Acknowledge" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
     <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks -->
     <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*" RowDefinitions="Auto,16,*">
       <!-- a) Vital Signs -->
@@ -72,6 +94,39 @@
             </Grid>
           </Border>
         </StackPanel>
+      </Border>
+
+      <!-- d) Alarm Timeline (right column, full height) -->
+      <Border Grid.Column="4" Grid.RowSpan="3" Classes="card">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+            <TextBlock Classes="cardTitle" Text="Alarm Timeline" />
+            <PathIcon Grid.Column="1" Data="{StaticResource Icon.Bell}" Width="16" Height="16" Foreground="{StaticResource Brush.TextSecondary}" />
+          </Grid>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasNoAlarms}">
+            <PathIcon Data="{StaticResource Icon.CheckCircle}" Width="16" Height="16" Foreground="{StaticResource Brush.Normal.Text}" />
+            <TextBlock Classes="secondary" Text="No alarms – all values in range" VerticalAlignment="Center" />
+          </StackPanel>
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Alarms}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="16" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AlarmItemViewModel">
+                  <Border Classes="timeline" Classes.alarm="{Binding IsAlarmTone}" Classes.warning="{Binding IsWarningTone}"
+                          Classes.cleared="{Binding IsCleared}">
+                    <StackPanel Spacing="3">
+                      <TextBlock Classes="small" Text="{Binding TimeRange}" />
+                      <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding Reason}" ToolTip.Tip="{Binding Reason}" />
+                      <TextBlock Classes="small" Text="{Binding StateText}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
     </Grid>
   </Grid>

@@ -41,7 +41,7 @@ public partial class App : Application
                 new PulseOximeter("OX-01", PatientId, Path.Combine(baseDir, "data", "spo2.csv"), bus, onWarning: warn),
             };
 
-            var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a));
+            var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a), NurseId);
             var clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => overview.Tick());
             var window = new MainWindow { DataContext = new MainWindowViewModel(overview, NurseId) };
             window.Opened += (_, _) => { foreach (var d in devices) d.Start(ReadInterval); };
