@@ -19,5 +19,6 @@
     <ProjectReference Include="..\..\src\NeuroGuard.Devices\NeuroGuard.Devices.csproj" />
     <ProjectReference Include="..\..\src\NeuroGuard.Monitoring\NeuroGuard.Monitoring.csproj" />
     <ProjectReference Include="..\..\src\NeuroGuard.Data\NeuroGuard.Data.csproj" />
+    <ProjectReference Include="..\..\src\NeuroGuard.App\NeuroGuard.App.csproj" />
   </ItemGroup>
 </Project>
