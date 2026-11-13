@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="NeuroGuard.App.MainWindow"
+        Title="NeuroGuard Ward" Width="900" Height="560" MinWidth="520" MinHeight="400">
+  <DockPanel>
+    <!-- Header -->
+    <Border DockPanel.Dock="Top" Background="#1F3A5F" Padding="16,12">
+      <TextBlock x:Name="HeaderText" Text="NeuroGuard Ward · Bed 3 · Mode: Critical"
+                 Foreground="White" FontSize="20" FontWeight="SemiBold" />
+    </Border>
+
+    <!-- Footer -->
+    <Border DockPanel.Dock="Bottom" Background="#EEEEEE" Padding="16,6">
+      <TextBlock Text="Prototype – simulated data – not a medical device"
+                 FontSize="12" Foreground="#444444" HorizontalAlignment="Center" />
+    </Border>
+
+    <!-- Device tiles -->
+    <ScrollViewer Padding="16">
+      <WrapPanel x:Name="Tiles" Orientation="Horizontal" />
+    </ScrollViewer>
+  </DockPanel>
+</Window>
