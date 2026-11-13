@@ -1,0 +1,99 @@
+<!-- Design tokens for NeuroGuard Ward. Every view and control takes colours, sizes and fonts from here. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Font: Inter, registered by .WithInterFont() in Program.cs -->
+  <FontFamily x:Key="AppFont">fonts:Inter#Inter</FontFamily>
+
+  <!-- Type scale -->
+  <x:Double x:Key="FontSize.PageTitle">22</x:Double>
+  <x:Double x:Key="FontSize.CardTitle">14</x:Double>
+  <x:Double x:Key="FontSize.Value">28</x:Double>
+  <x:Double x:Key="FontSize.Unit">12</x:Double>
+  <x:Double x:Key="FontSize.Body">12</x:Double>
+  <x:Double x:Key="FontSize.Caption">11</x:Double>
+  <x:Double x:Key="FontSize.Small">10</x:Double>
+
+  <!-- Surfaces and text -->
+  <Color x:Key="Color.Page">#F6F7F9</Color>
+  <Color x:Key="Color.Surface">#FFFFFF</Color>
+  <Color x:Key="Color.Subtle">#FAFBFC</Color>
+  <Color x:Key="Color.Border">#EEF0F3</Color>
+  <Color x:Key="Color.Hover">#F3F4F6</Color>
+  <Color x:Key="Color.Text">#1F2937</Color>
+  <Color x:Key="Color.TextSecondary">#6B7280</Color>
+  <Color x:Key="Color.Grid">#EEF0F3</Color>
+  <Color x:Key="Color.Cleared">#9CA3AF</Color>
+
+  <!-- Accent -->
+  <Color x:Key="Color.Accent">#3DAA5C</Color>
+  <Color x:Key="Color.AccentSoft">#EAF6EE</Color>
+  <!-- Darker accent for white button text: 4.9:1 (WCAG AA). #3DAA5C would be 2.96:1. -->
+  <Color x:Key="Color.AccentStrong">#2B8048</Color>
+  <Color x:Key="Color.AccentStrongHover">#246C3D</Color>
+
+  <!-- Status: the base colour is for icons, dots, bars and lines; *.Text is for words on a tint (all ≥ 4.8:1). -->
+  <Color x:Key="Color.Normal">#3DAA5C</Color>
+  <Color x:Key="Color.Normal.Tint">#EAF6EE</Color>
+  <Color x:Key="Color.Normal.Text">#1E7A3C</Color>
+  <Color x:Key="Color.Warning">#E5A400</Color>
+  <Color x:Key="Color.Warning.Tint">#FFF6D6</Color>
+  <Color x:Key="Color.Warning.Text">#8A5A00</Color>
+  <Color x:Key="Color.Alarm">#E5484D</Color>
+  <Color x:Key="Color.Alarm.Tint">#FDECEC</Color>
+  <Color x:Key="Color.Alarm.Text">#B42318</Color>
+
+  <!-- Pastel icon tiles: background / icon -->
+  <Color x:Key="Color.Tile.Red">#FDECEC</Color>
+  <Color x:Key="Color.Tile.RedIcon">#E5484D</Color>
+  <Color x:Key="Color.Tile.Yellow">#FFF6D6</Color>
+  <Color x:Key="Color.Tile.YellowIcon">#E5A400</Color>
+  <Color x:Key="Color.Tile.Blue">#E8F0FE</Color>
+  <Color x:Key="Color.Tile.BlueIcon">#3B82F6</Color>
+  <Color x:Key="Color.Tile.Green">#EAF6EE</Color>
+  <Color x:Key="Color.Tile.GreenIcon">#3DAA5C</Color>
+
+  <!-- Brushes -->
+  <SolidColorBrush x:Key="Brush.Page" Color="{StaticResource Color.Page}" />
+  <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}" />
+  <SolidColorBrush x:Key="Brush.Subtle" Color="{StaticResource Color.Subtle}" />
+  <SolidColorBrush x:Key="Brush.Border" Color="{StaticResource Color.Border}" />
+  <SolidColorBrush x:Key="Brush.Hover" Color="{StaticResource Color.Hover}" />
+  <SolidColorBrush x:Key="Brush.Text" Color="{StaticResource Color.Text}" />
+  <SolidColorBrush x:Key="Brush.TextSecondary" Color="{StaticResource Color.TextSecondary}" />
+  <SolidColorBrush x:Key="Brush.Grid" Color="{StaticResource Color.Grid}" />
+  <SolidColorBrush x:Key="Brush.Cleared" Color="{StaticResource Color.Cleared}" />
+  <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}" />
+  <SolidColorBrush x:Key="Brush.AccentSoft" Color="{StaticResource Color.AccentSoft}" />
+  <SolidColorBrush x:Key="Brush.AccentStrong" Color="{StaticResource Color.AccentStrong}" />
+  <SolidColorBrush x:Key="Brush.AccentStrongHover" Color="{StaticResource Color.AccentStrongHover}" />
+  <SolidColorBrush x:Key="Brush.Normal" Color="{StaticResource Color.Normal}" />
+  <SolidColorBrush x:Key="Brush.Normal.Tint" Color="{StaticResource Color.Normal.Tint}" />
+  <SolidColorBrush x:Key="Brush.Normal.Text" Color="{StaticResource Color.Normal.Text}" />
+  <SolidColorBrush x:Key="Brush.Warning" Color="{StaticResource Color.Warning}" />
+  <SolidColorBrush x:Key="Brush.Warning.Tint" Color="{StaticResource Color.Warning.Tint}" />
+  <SolidColorBrush x:Key="Brush.Warning.Text" Color="{StaticResource Color.Warning.Text}" />
+  <SolidColorBrush x:Key="Brush.Alarm" Color="{StaticResource Color.Alarm}" />
+  <SolidColorBrush x:Key="Brush.Alarm.Tint" Color="{StaticResource Color.Alarm.Tint}" />
+  <SolidColorBrush x:Key="Brush.Alarm.Text" Color="{StaticResource Color.Alarm.Text}" />
+  <SolidColorBrush x:Key="Brush.Tile.Red" Color="{StaticResource Color.Tile.Red}" />
+  <SolidColorBrush x:Key="Brush.Tile.RedIcon" Color="{StaticResource Color.Tile.RedIcon}" />
+  <SolidColorBrush x:Key="Brush.Tile.Yellow" Color="{StaticResource Color.Tile.Yellow}" />
+  <SolidColorBrush x:Key="Brush.Tile.YellowIcon" Color="{StaticResource Color.Tile.YellowIcon}" />
+  <SolidColorBrush x:Key="Brush.Tile.Blue" Color="{StaticResource Color.Tile.Blue}" />
+  <SolidColorBrush x:Key="Brush.Tile.BlueIcon" Color="{StaticResource Color.Tile.BlueIcon}" />
+  <SolidColorBrush x:Key="Brush.Tile.Green" Color="{StaticResource Color.Tile.Green}" />
+  <SolidColorBrush x:Key="Brush.Tile.GreenIcon" Color="{StaticResource Color.Tile.GreenIcon}" />
+
+  <!-- Shapes and spacing -->
+  <CornerRadius x:Key="Radius.Card">12</CornerRadius>
+  <CornerRadius x:Key="Radius.Tile">8</CornerRadius>
+  <CornerRadius x:Key="Radius.Row">10</CornerRadius>
+  <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
+  <Thickness x:Key="Padding.Card">16</Thickness>
+  <Thickness x:Key="Padding.Page">24</Thickness>
+  <x:Double x:Key="Size.Gap">16</x:Double>
+  <x:Double x:Key="Size.Sidebar">200</x:Double>
+  <x:Double x:Key="Size.IconTile">36</x:Double>
+  <x:Double x:Key="Size.IconInTile">18</x:Double>
+  <x:Double x:Key="Size.IconNav">16</x:Double>
+</ResourceDictionary>

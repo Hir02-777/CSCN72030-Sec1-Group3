@@ -1,0 +1,29 @@
+namespace NeuroGuard.Monitoring;
+
+/// <summary>
+/// The alarm limits table, keyed by <see cref="NeuroGuard.Core.Devices.IDevice.DeviceType"/>.
+/// DRAFT VALUES – TEAM TO CONFIRM against the SRS before any clinical-looking demo.
+/// Sprint 2 monitoring modes will supply alternative tables.
+/// </summary>
+public static class DraftLimits
+{
+    /// <summary>Heart rate: alarm &lt; 40 or &gt; 130 bpm; warn &lt; 50 or &gt; 110 bpm. (draft)</summary>
+    public static readonly AlarmLimits HeartRate =
+        new("Heart rate", "bpm", WarnLow: 50, WarnHigh: 110, AlarmLow: 40, AlarmHigh: 130);
+
+    /// <summary>Systolic blood pressure: alarm &lt; 90 or &gt; 180 mmHg; warn &lt; 100 or &gt; 160 mmHg. (draft)</summary>
+    public static readonly AlarmLimits BloodPressure =
+        new("Systolic BP", "mmHg", WarnLow: 100, WarnHigh: 160, AlarmLow: 90, AlarmHigh: 180);
+
+    /// <summary>SpO2: alarm &lt; 90 %; warn &lt; 94 %. No upper limit. (draft)</summary>
+    public static readonly AlarmLimits SpO2 =
+        new("SpO2", "%", WarnLow: 94, WarnHigh: null, AlarmLow: 90, AlarmHigh: null);
+
+    /// <summary>Default table used by the AlertManager.</summary>
+    public static readonly IReadOnlyDictionary<string, AlarmLimits> Table = new Dictionary<string, AlarmLimits>
+    {
+        ["HeartRate"] = HeartRate,
+        ["BloodPressure"] = BloodPressure,
+        ["SpO2"] = SpO2,
+    };
+}

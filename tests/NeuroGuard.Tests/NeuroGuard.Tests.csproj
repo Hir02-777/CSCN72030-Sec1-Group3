@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.1.1" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\data\*.csv" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NeuroGuard.Core\NeuroGuard.Core.csproj" />
+    <ProjectReference Include="..\..\src\NeuroGuard.Devices\NeuroGuard.Devices.csproj" />
+    <ProjectReference Include="..\..\src\NeuroGuard.Monitoring\NeuroGuard.Monitoring.csproj" />
+    <ProjectReference Include="..\..\src\NeuroGuard.Data\NeuroGuard.Data.csproj" />
+    <ProjectReference Include="..\..\src\NeuroGuard.App\NeuroGuard.App.csproj" />
+  </ItemGroup>
+</Project>
