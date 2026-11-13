@@ -203,6 +203,52 @@
   <Style Selector="Border.timeline.warning"><Setter Property="BorderBrush" Value="{StaticResource Brush.Warning}" /></Style>
   <Style Selector="Border.timeline.cleared"><Setter Property="BorderBrush" Value="{StaticResource Brush.Cleared}" /></Style>
 
+  <!-- Limit tiles on the Heart Rate Range card (pastel, like the reference's measurement tiles) -->
+  <Style Selector="Border.limitTile">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Row}" />
+    <Setter Property="Padding" Value="12,10" />
+  </Style>
+  <Style Selector="Border.limitTile PathIcon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+  </Style>
+  <Style Selector="Border.limitTile TextBlock.caption">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.limitTile > StackPanel > TextBlock:nth-child(2)">
+    <Setter Property="FontSize" Value="{StaticResource FontSize.CardTitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.limitTile.warning"><Setter Property="Background" Value="{StaticResource Brush.Warning.Tint}" /></Style>
+  <Style Selector="Border.limitTile.warning PathIcon"><Setter Property="Foreground" Value="{StaticResource Brush.Warning.Text}" /></Style>
+  <Style Selector="Border.limitTile.warning TextBlock.caption"><Setter Property="Foreground" Value="{StaticResource Brush.Warning.Text}" /></Style>
+  <Style Selector="Border.limitTile.warning > StackPanel > TextBlock:nth-child(2)"><Setter Property="Foreground" Value="{StaticResource Brush.Warning.Text}" /></Style>
+  <Style Selector="Border.limitTile.alarm"><Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" /></Style>
+  <Style Selector="Border.limitTile.alarm PathIcon"><Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" /></Style>
+  <Style Selector="Border.limitTile.alarm TextBlock.caption"><Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" /></Style>
+  <Style Selector="Border.limitTile.alarm > StackPanel > TextBlock:nth-child(2)"><Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" /></Style>
+
+  <!-- Range verdict next to the current value: icon + words, coloured by zone -->
+  <Style Selector="StackPanel.rangeStatus">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="6" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.rangeStatus TextBlock">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Normal.Text}" />
+  </Style>
+  <Style Selector="StackPanel.rangeStatus PathIcon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Normal.Text}" />
+  </Style>
+  <Style Selector="StackPanel.rangeStatus.warning TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Warning.Text}" /></Style>
+  <Style Selector="StackPanel.rangeStatus.warning PathIcon"><Setter Property="Foreground" Value="{StaticResource Brush.Warning.Text}" /></Style>
+  <Style Selector="StackPanel.rangeStatus.alarm TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" /></Style>
+  <Style Selector="StackPanel.rangeStatus.alarm PathIcon"><Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" /></Style>
+
   <!-- Legend dot for charts -->
   <Style Selector="Ellipse.dot">
     <Setter Property="Width" Value="8" />

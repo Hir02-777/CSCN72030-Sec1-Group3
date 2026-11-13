@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
 using NeuroGuard.Core.Time;
+using NeuroGuard.Monitoring;
 
 namespace NeuroGuard.App.ViewModels;
 
@@ -27,8 +28,11 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     /// <summary>Creates the page and subscribes to <paramref name="bus"/>.</summary>
     /// <param name="post">Runs an action on the UI thread.</param>
     /// <param name="nurseId">Nurse recorded on acknowledgements.</param>
-    public OverviewViewModel(IMessageBus bus, IEnumerable<IDevice> devices, IClock clock, Action<Action> post, string nurseId)
+    /// <param name="heartRateLimits">Limits of the current mode; defaults to <see cref="DraftLimits.HeartRate"/>.</param>
+    public OverviewViewModel(IMessageBus bus, IEnumerable<IDevice> devices, IClock clock, Action<Action> post, string nurseId,
+        AlarmLimits? heartRateLimits = null)
     {
+        HeartRateLimits = heartRateLimits ?? DraftLimits.HeartRate;
         _bus = bus ?? throw new ArgumentNullException(nameof(bus));
         _nurseId = nurseId;
         _clock = clock;
@@ -67,6 +71,44 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     /// <summary>SpO2 row, if attached.</summary>
     public VitalRowViewModel? SpO2 { get; }
 
+    /// <summary>Heart-rate limits of the current mode, shown on the Heart Rate Range card.</summary>
+    public AlarmLimits HeartRateLimits { get; }
+
+    /// <summary>Normal band between the warning limits, e.g. "50–110" (shown under the word "Warn").</summary>
+    public string WarnRangeText => $"{Num(HeartRateLimits.WarnLow)}–{Num(HeartRateLimits.WarnHigh)}";
+
+    /// <summary>Alarm limits, e.g. "&lt; 40 / &gt; 130" (shown under the word "Alarm").</summary>
+    public string AlarmRangeText => $"< {Num(HeartRateLimits.AlarmLow)} / > {Num(HeartRateLimits.AlarmHigh)}";
+
+    /// <summary>Latest heart rate, or null before the first reading.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeartRateValueText), nameof(HeartRateStatus), nameof(HeartRateRangeText),
+        nameof(HeartRateIsNormal), nameof(HeartRateIsWarning), nameof(HeartRateIsAlarm))]
+    private double? _heartRateValue;
+
+    /// <summary>Latest heart rate as text.</summary>
+    public string HeartRateValueText => HeartRateValue is { } v ? Num(v) : "--";
+
+    /// <summary>Where the latest heart rate sits against <see cref="HeartRateLimits"/>.</summary>
+    public DeviceStatus HeartRateStatus => HeartRateValue is { } v ? HeartRateLimits.Classify(v) : DeviceStatus.Normal;
+
+    /// <summary>E.g. "Within normal range" or "ALARM – above 130".</summary>
+    public string HeartRateRangeText => HeartRateValue switch
+    {
+        null => "Waiting for data",
+        { } v when HeartRateStatus == DeviceStatus.Normal => "Within normal range",
+        { } v => $"{(HeartRateStatus == DeviceStatus.Alarm ? "ALARM" : "Warning")} – {HeartRateLimits.CrossedLimit(v)}",
+    };
+
+    /// <summary>True when the latest heart rate is normal (or there is none yet).</summary>
+    public bool HeartRateIsNormal => HeartRateStatus == DeviceStatus.Normal;
+
+    /// <summary>True when the latest heart rate is in a warning band.</summary>
+    public bool HeartRateIsWarning => HeartRateStatus == DeviceStatus.Warning;
+
+    /// <summary>True when the latest heart rate is past an alarm limit.</summary>
+    public bool HeartRateIsAlarm => HeartRateStatus == DeviceStatus.Alarm;
+
     /// <summary>Alarm Timeline, newest first.</summary>
     public ObservableCollection<AlarmItemViewModel> Alarms { get; } = new();
 
@@ -95,6 +137,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     private void OnReading(DeviceReading reading)
     {
         if (_rows.TryGetValue(reading.DeviceId, out var row)) row.ShowReading(reading);
+        if (row is not null && row == HeartRate) HeartRateValue = reading.Value;
     }
 
     private void OnAlarm(AlarmMessage alarm)
@@ -129,6 +172,8 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
             Timestamp = _clock.Now,
         });
     }
+
+    private static string Num(double? v) => v?.ToString("0.#", CultureInfo.InvariantCulture) ?? "–";
 
     /// <summary>Unsubscribes from the bus.</summary>
     public void Dispose()

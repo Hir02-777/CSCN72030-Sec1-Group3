@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NeuroGuard.App.ViewModels"
+             xmlns:c="using:NeuroGuard.App.Controls"
              x:Class="NeuroGuard.App.Views.OverviewView"
              x:DataType="vm:OverviewViewModel">
   <UserControl.Resources>
@@ -93,6 +94,58 @@
               <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
             </Grid>
           </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- b) Heart Rate Range -->
+      <Border Grid.Column="2" Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="cardTitle" Text="Heart Rate Range" />
+            <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
+                       Text="{Binding Mode, StringFormat='{}{0} mode'}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,12,*">
+            <Border Classes="limitTile warning">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource Icon.Alert}" />
+                  <TextBlock Classes="caption" Text="Warn" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="{Binding WarnRangeText}" />
+                <TextBlock Classes="unit" Text="bpm" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="limitTile alarm">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource Icon.AlertCircle}" />
+                  <TextBlock Classes="caption" Text="Alarm" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="{Binding AlarmRangeText}" />
+                <TextBlock Classes="unit" Text="bpm" />
+              </StackPanel>
+            </Border>
+          </Grid>
+          <TextBlock Classes="secondary" Text="Heart rate now" />
+          <Grid ColumnDefinitions="Auto,*">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="value" Text="{Binding HeartRateValueText}" />
+              <TextBlock Classes="unit" Text="bpm" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Classes="rangeStatus" Classes.warning="{Binding HeartRateIsWarning}"
+                        Classes.alarm="{Binding HeartRateIsAlarm}">
+              <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding HeartRateIsNormal}" />
+              <PathIcon Data="{StaticResource Icon.Alert}" IsVisible="{Binding HeartRateIsWarning}" />
+              <PathIcon Data="{StaticResource Icon.AlertCircle}" IsVisible="{Binding HeartRateIsAlarm}" />
+              <TextBlock Text="{Binding HeartRateRangeText}" />
+            </StackPanel>
+          </Grid>
+          <c:RangeBar Minimum="30" Maximum="160" Value="{Binding HeartRateValue}"
+                      AlarmLow="{Binding HeartRateLimits.AlarmLow}" WarnLow="{Binding HeartRateLimits.WarnLow}"
+                      WarnHigh="{Binding HeartRateLimits.WarnHigh}" AlarmHigh="{Binding HeartRateLimits.AlarmHigh}"
+                      NormalColor="{StaticResource Color.Normal}" WarningColor="{StaticResource Color.Warning}"
+                      AlarmColor="{StaticResource Color.Alarm}" TickBrush="{StaticResource Brush.TextSecondary}" />
         </StackPanel>
       </Border>
 
