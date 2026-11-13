@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NeuroGuard.App.ViewModels"
+             x:Class="NeuroGuard.App.Views.OverviewView"
+             x:DataType="vm:OverviewViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="{StaticResource Padding.Page}" Spacing="16">
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+          <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
+        </StackPanel>
+        <Border Grid.Column="1" Classes="chip" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Data="{StaticResource Icon.Pulse}" Width="12" Height="12" />
+            <TextBlock Text="{Binding Mode}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

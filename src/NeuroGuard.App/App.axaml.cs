@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using NeuroGuard.App.ViewModels;
 using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
 using NeuroGuard.Data;
@@ -13,6 +14,7 @@ namespace NeuroGuard.App;
 public partial class App : Application
 {
     private const string PatientId = "P003"; // Bed 3
+    private const string NurseId = "N001"; // until login exists
     private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(1);
 
     /// <inheritdoc />
@@ -37,7 +39,7 @@ public partial class App : Application
                 new PulseOximeter("OX-01", PatientId, Path.Combine(baseDir, "data", "spo2.csv"), bus, onWarning: warn),
             };
 
-            var window = new MainWindow(bus, devices);
+            var window = new MainWindow { DataContext = new MainWindowViewModel(new OverviewViewModel(), NurseId) };
             window.Opened += (_, _) => { foreach (var d in devices) d.Start(ReadInterval); };
             desktop.MainWindow = window;
             desktop.Exit += (_, _) =>
