@@ -18,6 +18,9 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     /// <summary>Most alarms kept in the timeline.</summary>
     public const int MaxTimelineItems = 50;
 
+    /// <summary>Readings kept per trend line.</summary>
+    public const int TrendCapacity = 60;
+
     private readonly IMessageBus _bus;
     private readonly string _nurseId;
     private readonly IClock _clock;
@@ -109,6 +112,15 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     /// <summary>True when the latest heart rate is past an alarm limit.</summary>
     public bool HeartRateIsAlarm => HeartRateStatus == DeviceStatus.Alarm;
 
+    /// <summary>Last <see cref="TrendCapacity"/> heart-rate values, oldest first.</summary>
+    public ObservableCollection<double> HeartRateTrend { get; } = new();
+
+    /// <summary>Last <see cref="TrendCapacity"/> systolic BP values, oldest first.</summary>
+    public ObservableCollection<double> SystolicTrend { get; } = new();
+
+    /// <summary>Last <see cref="TrendCapacity"/> SpO2 values, oldest first.</summary>
+    public ObservableCollection<double> SpO2Trend { get; } = new();
+
     /// <summary>Alarm Timeline, newest first.</summary>
     public ObservableCollection<AlarmItemViewModel> Alarms { get; } = new();
 
@@ -137,7 +149,12 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     private void OnReading(DeviceReading reading)
     {
         if (_rows.TryGetValue(reading.DeviceId, out var row)) row.ShowReading(reading);
-        if (row is not null && row == HeartRate) HeartRateValue = reading.Value;
+        if (row is null) return;
+        if (row == HeartRate) HeartRateValue = reading.Value;
+
+        var trend = row == HeartRate ? HeartRateTrend : row == BloodPressure ? SystolicTrend : row == SpO2 ? SpO2Trend : null;
+        trend?.Add(reading.Value); // BP: Value is systolic
+        if (trend?.Count > TrendCapacity) trend.RemoveAt(0);
     }
 
     private void OnAlarm(AlarmMessage alarm)

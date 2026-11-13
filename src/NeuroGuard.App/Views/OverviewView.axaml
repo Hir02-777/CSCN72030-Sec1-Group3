@@ -149,6 +149,37 @@
         </StackPanel>
       </Border>
 
+      <!-- c) Trend (wide, bottom-left) -->
+      <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="card">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="cardTitle" Text="Trend" />
+              <TextBlock Classes="caption" Text="Last 60 readings" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Top">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Classes="dot" Fill="{StaticResource Brush.Tile.RedIcon}" />
+                <TextBlock Classes="caption" Text="Heart rate (bpm)" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Classes="dot" Fill="{StaticResource Brush.Tile.YellowIcon}" />
+                <TextBlock Classes="caption" Text="Systolic BP (mmHg)" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Classes="dot" Fill="{StaticResource Brush.Tile.BlueIcon}" />
+                <TextBlock Classes="caption" Text="SpO2 (%)" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <c:TrendChart MinHeight="160" Minimum="0" Maximum="200" Capacity="60"
+                        HeartRate="{Binding HeartRateTrend}" Systolic="{Binding SystolicTrend}" SpO2="{Binding SpO2Trend}"
+                        HeartRateBrush="{StaticResource Brush.Tile.RedIcon}" SystolicBrush="{StaticResource Brush.Tile.YellowIcon}"
+                        SpO2Brush="{StaticResource Brush.Tile.BlueIcon}" GridBrush="{StaticResource Brush.Grid}"
+                        LabelBrush="{StaticResource Brush.TextSecondary}" />
+        </DockPanel>
+      </Border>
+
       <!-- d) Alarm Timeline (right column, full height) -->
       <Border Grid.Column="4" Grid.RowSpan="3" Classes="card">
         <DockPanel>
