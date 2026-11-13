@@ -19,7 +19,8 @@ CSV → HeartRateMonitor / BloodPressureMonitor / PulseOximeter
 
 - C# / .NET 8 (nullable enabled), MSTest
 - GUI: **Avalonia UI 11** – runs on macOS and Windows (WinForms/WPF are Windows-only).
-  All logic lives outside the GUI project so the UI framework can be swapped.
+  MVVM with CommunityToolkit.Mvvm and compiled bindings; Inter font. All domain logic lives outside the
+  GUI project so the UI framework can be swapped.
 - Database: Microsoft.Data.Sqlite
 
 ## Getting started
@@ -44,7 +45,7 @@ See [docs/tests/sprint1-smoke-test.md](docs/tests/sprint1-smoke-test.md) for wha
 | `src/NeuroGuard.Devices` | `SensorBase` (looped CSV replay) and the simulated monitors |
 | `src/NeuroGuard.Monitoring` | `AlarmLimits`, `DraftLimits` table, `AlertManager` |
 | `src/NeuroGuard.Data` | `DatabaseLogger` – the only class that touches SQLite |
-| `src/NeuroGuard.App` | Avalonia MainDashboard and the composition root (`App.axaml.cs`) |
+| `src/NeuroGuard.App` | Avalonia MainDashboard: `ViewModels/`, `Views/`, `Controls/` (RangeBar, TrendChart), `Styles/` (Theme tokens, icons, control styles) and the composition root (`App.axaml.cs`) |
 | `tests/NeuroGuard.Tests` | MSTest unit and integration tests |
 | `data/` | Simulated CSV data |
 | `docs/` | Sprint notes and test procedures |

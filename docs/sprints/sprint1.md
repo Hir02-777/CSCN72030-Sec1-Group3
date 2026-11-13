@@ -12,13 +12,13 @@ end-to-end slice: CSV → HeartRateMonitor → MessageBus → AlertManager / Mai
 | S1-03 | `IDevice`, `IControllable` (interface only), `IClock`/`SystemClock`, `SensorBase` (looped CSV, skips bad lines with a warning, timer + `ChangeInterval`) |
 | S1-04 | `HeartRateMonitor` + `data/heart_rate.csv` (60 rows, one deliberately malformed) |
 | S1-05 | `AlarmLimits` (strict comparisons), `DraftLimits` table, `AlertManager` (Active / Cleared, no duplicates, dashboard acknowledgements) |
-| S1-06 | Avalonia MainDashboard: header, alarm bar with Acknowledge, one tile per device, footer |
+| S1-06 | Avalonia MainDashboard (MVVM): sidebar navigation with placeholder pages; Overview with header (mode chip, live clock), alarm banner + Acknowledge, Vital Signs, Heart Rate Range, Trend chart and Alarm Timeline cards; design tokens in `Styles/Theme.axaml` |
 | S1-07 | `DatabaseLogger`: 5 tables, WAL, parameterised inserts, ISO 8601 timestamps |
 | S1-08 | GitHub Actions CI + PR template |
 | S1-09 | No-GUI integration smoke test + [smoke-test guide](../tests/sprint1-smoke-test.md) |
 | S1-11 | Stretch: `BloodPressureMonitor`, `PulseOximeter`, their CSVs and tiles |
 
-74 MSTest tests, all passing.
+90 MSTest tests, all passing (including 16 ViewModel tests).
 
 ## Decisions
 
@@ -34,14 +34,22 @@ end-to-end slice: CSV → HeartRateMonitor → MessageBus → AlertManager / Mai
   but is not used for timing.
 - The alarm text column is named `LimitText` because `LIMIT` is an SQL keyword.
 - The logger writes synchronously on the publishing thread, guarded by a lock (fine at 3 readings/s).
-- Alarm-bar selection (most severe, then newest unacknowledged alarm) lives in the window: it is display
-  logic only.
+- **Dashboard look** follows a reference health dashboard (layout, white cards, pastel icon tiles, Inter),
+  under our own name and icon.
+- **MVVM**: ViewModels get a `post` delegate (the UI dispatcher in the app, inline in tests), so they are
+  unit-tested without a UI thread. Views hold no logic.
+- **Contrast (WCAG AA)**: the status colours (#3DAA5C, #E5A400, #E5484D) are used for icons, bars and lines.
+  Words on tinted backgrounds use darker text tokens (#1E7A3C, #8A5A00, #B42318, all ≥ 4.8:1), and the
+  green button is #2B8048 (4.9:1 with white text).
+- **Icons** are Lucide outlines (ISC licence), pre-widened into fill geometry so `PathIcon` can draw them.
+- **Charts** (`RangeBar`, `TrendChart`) are small custom controls that draw in `Render`; no chart package.
+- The banner shows the most severe, then newest, Active alarm; amber for warnings, red for alarms.
 
 ## Open questions for the team
 
 1. **Alarm limits are draft values** (`src/NeuroGuard.Monitoring/DraftLimits.cs`) – confirm against the SRS.
    Should diastolic pressure have its own limits?
-2. The header mode ("Critical") and nurse id (`N001`) are hard-coded until Sprint 2 modes and login.
+2. The header mode ("Critical"), patient line and nurse id (`N001`) are hard-coded until Sprint 2 modes and login.
 3. Should the AlertManager re-publish an `Acknowledged` message itself, or is logging the dashboard's
    acknowledgement enough?
 4. Should the DB location be configurable (it is currently next to the exe)?
