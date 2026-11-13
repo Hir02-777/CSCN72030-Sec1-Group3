@@ -53,12 +53,13 @@
       <Grid ColumnDefinitions="Auto,*,Auto">
         <PathIcon Data="{StaticResource Icon.Alert}" Width="20" Height="20" Margin="0,0,12,0"
                   Foreground="{StaticResource Brush.Alarm.Text}" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-          <TextBlock FontSize="{StaticResource FontSize.CardTitle}" FontWeight="Bold" Text="{Binding BannerAlarm.Reason}" />
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"
+                    DataContext="{Binding BannerAlarm}" x:DataType="vm:AlarmItemViewModel">
+          <TextBlock FontSize="{StaticResource FontSize.CardTitle}" FontWeight="Bold" Text="{Binding Reason}" />
           <TextBlock Classes="caption" Foreground="{StaticResource Brush.Text}">
-            <Run Text="{Binding BannerAlarm.SeverityText}" FontWeight="SemiBold" />
+            <Run Text="{Binding SeverityText}" FontWeight="SemiBold" />
             <Run Text=" · " />
-            <Run Text="{Binding BannerAlarm.StartedText}" />
+            <Run Text="{Binding StartedText}" />
           </TextBlock>
         </StackPanel>
         <Button Grid.Column="2" Classes="primary" Command="{Binding AcknowledgeCommand}" VerticalAlignment="Center">
