@@ -123,6 +123,52 @@
     <Setter Property="Foreground" Value="White" />
   </Style>
 
+  <!-- Secondary (white, outlined) button, e.g. Cancel -->
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16,8" />
+  </Style>
+  <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.Hover}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+  </Style>
+
+  <!-- Confirmation dialog: scrim over the page, card centred -->
+  <Style Selector="Border.scrim">
+    <Setter Property="Background" Value="{StaticResource Brush.Scrim}" />
+  </Style>
+  <Style Selector="Border.dialog">
+    <Setter Property="Width" Value="400" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+  <Style Selector="TextBlock.change">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- Inline error under a control (icon + words on a red tint) -->
+  <Style Selector="Border.inlineError">
+    <Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Tile}" />
+    <Setter Property="Padding" Value="10,8" />
+  </Style>
+  <Style Selector="Border.inlineError TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.inlineError PathIcon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" />
+  </Style>
+
   <!-- Sidebar navigation -->
   <Style Selector="ListBox.nav">
     <Setter Property="Background" Value="Transparent" />

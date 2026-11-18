@@ -37,7 +37,8 @@ public partial class App : Application
 
             var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a), NurseId);
             var clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => overview.Tick());
-            var window = new MainWindow { DataContext = new MainWindowViewModel(overview, NurseId) };
+            var controls = new ControlsViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a), NurseId);
+            var window = new MainWindow { DataContext = new MainWindowViewModel(overview, controls, NurseId) };
             window.Opened += (_, _) => { foreach (var d in devices) d.Start(ReadInterval); };
             desktop.MainWindow = window;
             desktop.Exit += (_, _) =>
@@ -45,6 +46,7 @@ public partial class App : Application
                 foreach (var d in devices) { d.Stop(); (d as IDisposable)?.Dispose(); }
                 clockTimer.Stop();
                 overview.Dispose();
+                controls.Dispose();
                 alertManager.Dispose();
                 logger.Dispose();
             };

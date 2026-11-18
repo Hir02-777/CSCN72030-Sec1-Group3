@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NeuroGuard.App.ViewModels"
+             xmlns:views="using:NeuroGuard.App.Views"
+             x:Class="NeuroGuard.App.Views.ControlsView"
+             x:DataType="vm:ControlsViewModel">
+  <UserControl.Resources>
+    <!-- Card body: input + value, current value, inline rejection, Apply -->
+    <DataTemplate x:Key="ControlBodyTemplate" x:DataType="vm:ControlCardViewModel">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,16,Auto">
+          <Slider IsVisible="{Binding UseSlider}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                  TickFrequency="{Binding Step}" SmallChange="{Binding Step}" LargeChange="{Binding Step}"
+                  IsSnapToTickEnabled="True" Value="{Binding Value}" VerticalAlignment="Center"
+                  AutomationProperties.Name="{Binding Title}" />
+          <NumericUpDown IsVisible="{Binding UseNumberBox}" Minimum="0" Maximum="1440" Increment="30" FormatString="0"
+                         Value="{Binding NumberValue}" VerticalAlignment="Center"
+                         AutomationProperties.Name="{Binding Title}" />
+          <TextBlock Grid.Column="2" Classes="value" Text="{Binding ValueText}" VerticalAlignment="Center" />
+        </Grid>
+        <TextBlock Classes="caption" Text="{Binding AppliedText}" />
+        <Border Classes="inlineError" IsVisible="{Binding HasError}">
+          <Grid ColumnDefinitions="Auto,*">
+            <PathIcon Data="{StaticResource Icon.AlertCircle}" Margin="0,1,8,0" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" />
+          </Grid>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsPlaceholder}">
+          <PathIcon Data="{StaticResource Icon.Hourglass}" Width="12" Height="12" Margin="0,1,6,0" VerticalAlignment="Top"
+                    Foreground="{StaticResource Brush.TextSecondary}" />
+          <TextBlock Grid.Column="1" Classes="caption" Text="{Binding PlaceholderNote}" TextWrapping="Wrap" />
+        </Grid>
+        <Button Classes="primary" HorizontalAlignment="Right" Command="{Binding ApplyCommand}" Content="Apply" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <ScrollViewer>
+      <StackPanel Margin="{StaticResource Padding.Page}" Spacing="16">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+          <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,16,*">
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="cardTitle" Text="{Binding SmartBed.Title}" />
+                  <TextBlock Classes="caption" Text="{Binding SmartBed.Description}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Ruler}" /></Border>
+              </Grid>
+              <ContentControl Content="{Binding SmartBed}" ContentTemplate="{StaticResource ControlBodyTemplate}" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="cardTitle" Text="{Binding HandSchedule.Title}" />
+                  <TextBlock Classes="caption" Text="{Binding HandSchedule.Description}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Hourglass}" /></Border>
+              </Grid>
+              <ContentControl Content="{Binding HandSchedule}" ContentTemplate="{StaticResource ControlBodyTemplate}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <TextBlock Classes="cardTitle" Text="Teammates' controls" Margin="0,8,0,0" />
+        <Grid ColumnDefinitions="*,16,*,16,*">
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="cardTitle" Text="{Binding InfusionRate.Title}" />
+                  <TextBlock Classes="caption" Text="{Binding InfusionRate.Description}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
+              </Grid>
+              <ContentControl Content="{Binding InfusionRate}" ContentTemplate="{StaticResource ControlBodyTemplate}" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="cardTitle" Text="{Binding OxygenFlow.Title}" />
+                  <TextBlock Classes="caption" Text="{Binding OxygenFlow.Description}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Gauge}" /></Border>
+              </Grid>
+              <ContentControl Content="{Binding OxygenFlow}" ContentTemplate="{StaticResource ControlBodyTemplate}" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="4" Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="cardTitle" Text="{Binding RoomLights.Title}" />
+                  <TextBlock Classes="caption" Text="{Binding RoomLights.Description}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="tile green"><PathIcon Data="{StaticResource Icon.Settings}" /></Border>
+              </Grid>
+              <ContentControl Content="{Binding RoomLights}" ContentTemplate="{StaticResource ControlBodyTemplate}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Confirmation dialog for risky changes -->
+    <Panel IsVisible="{Binding HasPending}">
+      <views:ConfirmDialog DataContext="{Binding Pending}" />
+    </Panel>
+  </Grid>
+</UserControl>

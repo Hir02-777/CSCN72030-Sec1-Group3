@@ -202,15 +202,19 @@ public class ViewModelTests
     // ---- Shell navigation ----
 
     [TestMethod]
-    public void Navigation_OverviewIsReal_OthersArePlaceholders()
+    public void Navigation_OverviewAndControlsAreReal_OthersArePlaceholders()
     {
-        var shell = new MainWindowViewModel(_overview, "N001");
+        using var controls = new ControlsViewModel(_bus, _devices, _clock, a => a(), "N001");
+        var shell = new MainWindowViewModel(_overview, controls, "N001");
         Assert.AreSame(_overview, shell.CurrentPage);
         Assert.AreEqual("Nurse N001", shell.AccountName);
 
         shell.SelectedIndex = 2;
+        Assert.AreSame(controls, shell.CurrentPage);
+
+        shell.SelectedIndex = 1;
         var page = (PlaceholderViewModel)shell.CurrentPage;
-        Assert.AreEqual("Controls", page.Title);
+        Assert.AreEqual("Alarms", page.Title);
         Assert.AreEqual("Coming in Sprint 2", page.Message);
 
         shell.LogoutCommand.Execute(null);
