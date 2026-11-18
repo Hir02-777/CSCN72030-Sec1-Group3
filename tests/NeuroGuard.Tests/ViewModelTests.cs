@@ -23,12 +23,17 @@ public class ViewModelTests
             new HeartRateMonitor("HR-01", "P003", new[] { "s,bpm", "0,80" }, _bus),
             new BloodPressureMonitor("BP-01", "P003", new[] { "s,sys,dia", "0,120,80" }, _bus),
             new PulseOximeter("OX-01", "P003", new[] { "s,spo2", "0,98" }, _bus),
+            new AlarmSystem("ALM-01", "P003", _bus, _clock),
         };
         _overview = new OverviewViewModel(_bus, _devices, _clock, post: a => a(), nurseId: "N001");
     }
 
     [TestCleanup]
-    public void Cleanup() => _overview.Dispose();
+    public void Cleanup()
+    {
+        _overview.Dispose();
+        foreach (var d in _devices) (d as IDisposable)?.Dispose();
+    }
 
     private void Reading(string id, string type, double value, double? secondary = null) =>
         _bus.Publish(new DeviceReading(id, type, "P003", _clock.Now, value, "u", SecondaryValue: secondary));
@@ -130,18 +135,22 @@ public class ViewModelTests
     // ---- Acknowledge ----
 
     [TestMethod]
-    public void Acknowledge_PublishesTheRightMessage_AndHidesBanner()
+    public void Acknowledge_SendsTheCommandToTheAlarmSystem_AndHidesBanner()
     {
         var raised = Raise("HR-01", AlarmSeverity.Alarm, "Heart rate 135 bpm, above 130", T);
+        var commands = new List<ControlCommand>();
         var published = new List<AlarmMessage>();
+        _bus.Subscribe<ControlCommand>(commands.Add);
         _bus.Subscribe<AlarmMessage>(published.Add);
         _clock.Now = T.AddSeconds(4);
 
         Assert.IsTrue(_overview.AcknowledgeCommand.CanExecute(null));
         _overview.AcknowledgeCommand.Execute(null);
 
+        Assert.AreEqual(new ControlCommand("ALM-01", "Acknowledge", "Active", raised.AlarmId.ToString(), "N001", T.AddSeconds(4)),
+            commands.Single());
         var ack = published.Single();
-        Assert.AreEqual(raised with { State = AlarmState.Acknowledged, NurseId = "N001", Source = "MainDashboard", Timestamp = T.AddSeconds(4) }, ack);
+        Assert.AreEqual(raised with { State = AlarmState.Acknowledged, NurseId = "N001", Source = "AlarmSystem", Timestamp = T.AddSeconds(4) }, ack);
         Assert.IsFalse(_overview.HasBanner);
         Assert.IsFalse(_overview.AcknowledgeCommand.CanExecute(null));
         Assert.AreEqual("ALARM · Acknowledged by N001", _overview.Alarms.Single().StateText);

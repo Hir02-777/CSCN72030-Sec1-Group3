@@ -26,6 +26,8 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     private readonly IClock _clock;
     private readonly Action<Action> _post;
     private readonly Dictionary<string, VitalRowViewModel> _rows;
+    private readonly string _patientId;
+    private readonly string _alarmSystemId;
     private readonly IDisposable[] _subscriptions;
 
     /// <summary>Creates the page and subscribes to <paramref name="bus"/>.</summary>
@@ -41,6 +43,8 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         _clock = clock;
         _post = post;
         _rows = devices.ToDictionary(d => d.Id, d => new VitalRowViewModel(d));
+        _patientId = devices.FirstOrDefault()?.PatientId ?? "P003";
+        _alarmSystemId = devices.FirstOrDefault(d => d.DeviceType == "AlarmSystem")?.Id ?? "ALM-01";
         HeartRate = Row("HeartRate");
         BloodPressure = Row("BloodPressure");
         SpO2 = Row("SpO2");
@@ -65,8 +69,27 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     /// <summary>Bed and patient line under the title.</summary>
     public string Subtitle => "Bed 3 · Patient P-003";
 
-    /// <summary>Current monitoring mode (fixed until Sprint 2 modes).</summary>
-    public string Mode => "Critical";
+    /// <summary>Monitoring modes the nurse can choose.</summary>
+    public static readonly IReadOnlyList<string> Modes = new[] { "Critical", "Acute", "Stable" };
+
+    /// <summary>Current monitoring mode.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ModeIsAcute), nameof(ModeIsStable))]
+    private string _mode = "Critical";
+
+    /// <summary>True in Acute mode (amber chip).</summary>
+    public bool ModeIsAcute => Mode == "Acute";
+
+    /// <summary>True in Stable mode (green chip).</summary>
+    public bool ModeIsStable => Mode == "Stable";
+
+    /// <summary>Open confirmation dialog (mode change), or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPending))]
+    private ConfirmationViewModel? _pending;
+
+    /// <summary>True while the confirmation dialog is open.</summary>
+    public bool HasPending => Pending is not null;
 
     /// <summary>Heart-rate row, if a heart-rate monitor is attached.</summary>
     public VitalRowViewModel? HeartRate { get; }
@@ -139,14 +162,21 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     /// <summary>True when the timeline is empty.</summary>
     public bool HasNoAlarms => Alarms.Count == 0;
 
-    /// <summary>Alarm shown in the banner: the most severe, then newest, Active alarm.</summary>
+    /// <summary>
+    /// Alarm shown in the banner: escalated first, then active, then silenced; within those the most severe, then newest.
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBanner), nameof(BannerIsWarning))]
-    [NotifyCanExecuteChangedFor(nameof(AcknowledgeCommand))]
     private AlarmItemViewModel? _bannerAlarm;
 
-    /// <summary>True while an alarm is Active (not acknowledged, not cleared).</summary>
+    /// <summary>True while an alarm still needs action (Active, Silenced or Escalated).</summary>
     public bool HasBanner => BannerAlarm is not null;
+
+    /// <summary>True while the banner alarm can be silenced.</summary>
+    public bool CanSilence => BannerAlarm?.CanSilence == true;
+
+    /// <summary>True while the banner alarm can be escalated.</summary>
+    public bool CanEscalate => BannerAlarm?.CanEscalate == true;
 
     /// <summary>True when the banner shows a warning rather than an alarm.</summary>
     public bool BannerIsWarning => BannerAlarm?.Severity == AlarmSeverity.Warning;
@@ -182,24 +212,56 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(HasNoAlarms));
         }
 
-        BannerAlarm = Alarms.Where(a => a.IsActive)
-            .OrderByDescending(a => a.Severity)
+        BannerAlarm = Alarms.Where(a => a.NeedsAction)
+            .OrderByDescending(a => a.IsEscalated)
+            .ThenBy(a => a.IsSilenced)
+            .ThenByDescending(a => a.Severity)
             .ThenByDescending(a => a.Started)
             .FirstOrDefault();
+        // The banner item's own state may have changed even if it is the same item.
+        OnPropertyChanged(nameof(CanSilence));
+        OnPropertyChanged(nameof(CanEscalate));
+        AcknowledgeCommand.NotifyCanExecuteChanged();
+        SilenceCommand.NotifyCanExecuteChanged();
+        EscalateCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>Publishes an acknowledgement for the banner alarm; the AlertManager records it.</summary>
+    /// <summary>Asks the AlarmSystem to acknowledge the banner alarm.</summary>
     [RelayCommand(CanExecute = nameof(HasBanner))]
-    private void Acknowledge()
+    private void Acknowledge() => SendAlarmAction("Acknowledge");
+
+    /// <summary>Asks the AlarmSystem to silence the banner alarm for 2 minutes.</summary>
+    [RelayCommand(CanExecute = nameof(CanSilence))]
+    private void Silence() => SendAlarmAction("Silence");
+
+    /// <summary>Asks the AlarmSystem to escalate the banner alarm.</summary>
+    [RelayCommand(CanExecute = nameof(CanEscalate))]
+    private void Escalate() => SendAlarmAction("Escalate");
+
+    // Alarm actions are ControlCommands for the AlarmSystem: Setting = action, NewValue = alarm id.
+    private void SendAlarmAction(string action)
     {
         if (BannerAlarm is not { } shown) return;
-        _bus.Publish(shown.Raised with
-        {
-            State = AlarmState.Acknowledged,
-            NurseId = _nurseId,
-            Source = "MainDashboard",
-            Timestamp = _clock.Now,
-        });
+        _bus.Publish(new ControlCommand(_alarmSystemId, action, shown.State.ToString(), shown.AlarmId.ToString(),
+            _nurseId, _clock.Now));
+    }
+
+    /// <summary>Opens the confirmation dialog for switching to <paramref name="mode"/>.</summary>
+    [RelayCommand]
+    private void RequestMode(string mode)
+    {
+        if (mode == Mode || !Modes.Contains(mode)) return;
+        var old = Mode;
+        Pending = new ConfirmationViewModel("Change monitoring mode", $"Bed 3 · Patient {_patientId}", old, mode,
+            $"Sent as Nurse {_nurseId}",
+            onConfirm: () =>
+            {
+                Pending = null;
+                Mode = mode;
+                // TODO(S2 monitoring modes): limits and read rate follow once IMonitoringMode is merged; for now only the message is published.
+                _bus.Publish(new ModeChangeMessage(_patientId, old, mode, _nurseId, _clock.Now));
+            },
+            onCancel: () => Pending = null);
     }
 
     private static string Num(double? v) => v?.ToString("0.#", CultureInfo.InvariantCulture) ?? "–";
