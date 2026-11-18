@@ -15,6 +15,9 @@ public sealed record AlarmLimits(
     double? AlarmLow,
     double? AlarmHigh)
 {
+    /// <summary>Fixed reason for a raised alarm (e.g. "Bed 3: bed exit detected"), used instead of "label value unit, limit".</summary>
+    public string? AlarmReason { get; init; }
+
     /// <summary>Classifies <paramref name="value"/> as Normal, Warning or Alarm.</summary>
     public DeviceStatus Classify(double value) => Evaluate(value).Status;
 

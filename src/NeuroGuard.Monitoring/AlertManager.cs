@@ -79,7 +79,7 @@ public sealed class AlertManager : IDisposable
             {
                 var alarm = new AlarmMessage(Guid.NewGuid(), reading.DeviceId, reading.PatientId, reading.Value, limit,
                     status == DeviceStatus.Alarm ? AlarmSeverity.Alarm : AlarmSeverity.Warning,
-                    AlarmState.Active, null, reading.Timestamp, Describe(limits, reading, limit));
+                    AlarmState.Active, null, reading.Timestamp, limits.AlarmReason ?? Describe(limits, reading, limit));
                 _current[reading.DeviceId] = alarm;
                 toPublish.Add(alarm);
             }

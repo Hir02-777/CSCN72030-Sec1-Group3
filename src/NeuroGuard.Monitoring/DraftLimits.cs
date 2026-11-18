@@ -23,6 +23,16 @@ public static class DraftLimits
     public static readonly AlarmLimits CerebralBloodFlow =
         new("Brain blood flow", "index", WarnLow: 0.85, WarnHigh: null, AlarmLow: 0.70, AlarmHigh: null);
 
+    /// <summary>
+    /// Bed motion state (0 In bed, 1 Restless, 2 Bed exit): alarm on bed exit only. (draft – team to confirm)
+    /// shortcut: "Bed 3" is fixed because the demo has one patient (P003); derive it from a patient→bed map when beds are added.
+    /// </summary>
+    public static readonly AlarmLimits Motion =
+        new("Motion", "state", WarnLow: null, WarnHigh: null, AlarmLow: null, AlarmHigh: 1.5)
+        {
+            AlarmReason = "Bed 3: bed exit detected",
+        };
+
     /// <summary>Default table used by the AlertManager.</summary>
     public static readonly IReadOnlyDictionary<string, AlarmLimits> Table = new Dictionary<string, AlarmLimits>
     {
@@ -30,5 +40,6 @@ public static class DraftLimits
         ["BloodPressure"] = BloodPressure,
         ["SpO2"] = SpO2,
         ["CerebralBloodFlow"] = CerebralBloodFlow,
+        ["Motion"] = Motion,
     };
 }
