@@ -16,6 +16,9 @@ public sealed class AlertManager : IDisposable
     /// <summary>Source name of acknowledgements the AlertManager accepts.</summary>
     public const string DashboardSource = "MainDashboard";
 
+    /// <summary>Source name of the AlarmSystem, whose acknowledgements are accepted too.</summary>
+    public const string AlarmSystemSource = "AlarmSystem";
+
     private readonly IMessageBus _bus;
     private readonly object _gate = new();
     private readonly Dictionary<string, AlarmMessage> _current = new(); // DeviceId → current alarm
@@ -79,7 +82,7 @@ public sealed class AlertManager : IDisposable
             {
                 var alarm = new AlarmMessage(Guid.NewGuid(), reading.DeviceId, reading.PatientId, reading.Value, limit,
                     status == DeviceStatus.Alarm ? AlarmSeverity.Alarm : AlarmSeverity.Warning,
-                    AlarmState.Active, null, reading.Timestamp, Describe(limits, reading, limit));
+                    AlarmState.Active, null, reading.Timestamp, limits.AlarmReason ?? Describe(limits, reading, limit));
                 _current[reading.DeviceId] = alarm;
                 toPublish.Add(alarm);
             }
@@ -90,8 +93,8 @@ public sealed class AlertManager : IDisposable
 
     private void OnAlarmMessage(AlarmMessage message)
     {
-        // Only the dashboard's acknowledgements matter; this also ignores our own Active/Cleared messages.
-        if (message.Source != DashboardSource || message.State != AlarmState.Acknowledged) return;
+        // Only acknowledgements from the dashboard or the AlarmSystem matter; this also ignores our own Active/Cleared messages.
+        if (message.Source is not (DashboardSource or AlarmSystemSource) || message.State != AlarmState.Acknowledged) return;
 
         lock (_gate)
         {
@@ -103,7 +106,7 @@ public sealed class AlertManager : IDisposable
 
     // e.g. "Heart rate 135 bpm, above 130"
     private static string Describe(AlarmLimits limits, DeviceReading reading, string phrase) =>
-        $"{limits.Label} {reading.Value.ToString("0.#", CultureInfo.InvariantCulture)} {limits.Unit}, {phrase}";
+        $"{limits.Label} {reading.Value.ToString("0.##", CultureInfo.InvariantCulture)} {limits.Unit}, {phrase}";
 
     /// <summary>Unsubscribes from the bus.</summary>
     public void Dispose()

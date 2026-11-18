@@ -22,7 +22,7 @@ public sealed record DeviceReading(
         ? $"{Format(Value)}/{Format(second)}"
         : Format(Value);
 
-    private static string Format(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+    private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
 /// <summary>A nurse changing a device setting. Values are strings so any setting type fits.</summary>

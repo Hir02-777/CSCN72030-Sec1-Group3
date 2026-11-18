@@ -8,6 +8,7 @@
   <Window.DataTemplates>
     <DataTemplate DataType="vm:OverviewViewModel"><views:OverviewView /></DataTemplate>
     <DataTemplate DataType="vm:PlaceholderViewModel"><views:PlaceholderView /></DataTemplate>
+    <DataTemplate DataType="vm:ControlsViewModel"><views:ControlsView /></DataTemplate>
   </Window.DataTemplates>
 
   <DockPanel>

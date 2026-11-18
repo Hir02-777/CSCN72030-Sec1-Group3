@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
+using NeuroGuard.Devices;
 
 namespace NeuroGuard.App.ViewModels;
 
@@ -12,8 +13,11 @@ public sealed partial class VitalRowViewModel : ObservableObject
     {
         DeviceId = device.Id;
         Label = device.Name;
-        Unit = device.Unit;
+        _isMotion = device.DeviceType == "Motion";
+        Unit = _isMotion ? "" : device.Unit; // the state word needs no unit
     }
+
+    private readonly bool _isMotion;
 
     /// <summary>Device this row shows.</summary>
     public string DeviceId { get; }
@@ -50,8 +54,9 @@ public sealed partial class VitalRowViewModel : ObservableObject
     /// <summary>True when the status is Alarm.</summary>
     public bool IsAlarm => Status == DeviceStatus.Alarm;
 
-    /// <summary>Shows a new reading.</summary>
-    public void ShowReading(DeviceReading reading) => ValueText = reading.DisplayValue;
+    /// <summary>Shows a new reading; motion states are shown as words ("In bed"), never as numbers.</summary>
+    public void ShowReading(DeviceReading reading) =>
+        ValueText = _isMotion ? MotionSensor.StateName(reading.Value) : reading.DisplayValue;
 
     /// <summary>Active/Acknowledged → the alarm's severity; Cleared → Normal.</summary>
     public void ApplyAlarm(AlarmMessage alarm) => Status = alarm.State switch

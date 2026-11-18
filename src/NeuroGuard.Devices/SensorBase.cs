@@ -66,6 +66,12 @@ public abstract class SensorBase : IDevice
     /// <inheritdoc />
     public bool IsRunning => Volatile.Read(ref _timer) is not null;
 
+    /// <summary>The bus this device publishes on.</summary>
+    protected IMessageBus Bus => _bus;
+
+    /// <summary>The device's clock.</summary>
+    protected IClock Clock => _clock;
+
     /// <summary>Current publish interval (zero until started).</summary>
     public TimeSpan Interval { get; private set; }
 
@@ -103,9 +109,14 @@ public abstract class SensorBase : IDevice
             return false;
         }
 
-        _bus.Publish(new DeviceReading(Id, DeviceType, PatientId, _clock.Now, value, Unit, DeviceStatus.Normal, secondary));
+        var reading = new DeviceReading(Id, DeviceType, PatientId, _clock.Now, value, Unit, DeviceStatus.Normal, secondary);
+        _bus.Publish(reading);
+        OnPublished(reading);
         return true;
     }
+
+    /// <summary>Called after each reading is published; lets a device react to its own data (e.g. score drops).</summary>
+    protected virtual void OnPublished(DeviceReading reading) { }
 
     /// <inheritdoc />
     public void Start(TimeSpan interval)

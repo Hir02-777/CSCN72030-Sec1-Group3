@@ -15,7 +15,6 @@ namespace NeuroGuard.App;
 /// <summary>Avalonia application and composition root: creates the bus and every component on it.</summary>
 public partial class App : Application
 {
-    private const string PatientId = "P003"; // Bed 3
     private const string NurseId = "N001"; // until login exists
     private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(1);
 
@@ -34,23 +33,20 @@ public partial class App : Application
             var logger = new DatabaseLogger(bus, Path.Combine(baseDir, "neuroguard.db"));
             var alertManager = new AlertManager(bus);
             Action<string> warn = Console.Error.WriteLine;
-            IDevice[] devices =
-            {
-                new HeartRateMonitor("HR-01", PatientId, Path.Combine(baseDir, "data", "heart_rate.csv"), bus, onWarning: warn),
-                new BloodPressureMonitor("BP-01", PatientId, Path.Combine(baseDir, "data", "blood_pressure.csv"), bus, onWarning: warn),
-                new PulseOximeter("OX-01", PatientId, Path.Combine(baseDir, "data", "spo2.csv"), bus, onWarning: warn),
-            };
+            var devices = new DeviceFactory(bus, SystemClock.Instance, warn).CreateAll(Path.Combine(baseDir, "data", "devices.json"));
 
             var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a), NurseId);
             var clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => overview.Tick());
-            var window = new MainWindow { DataContext = new MainWindowViewModel(overview, NurseId) };
+            var controls = new ControlsViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a), NurseId);
+            var window = new MainWindow { DataContext = new MainWindowViewModel(overview, controls, NurseId) };
             window.Opened += (_, _) => { foreach (var d in devices) d.Start(ReadInterval); };
             desktop.MainWindow = window;
             desktop.Exit += (_, _) =>
             {
-                foreach (var d in devices) d.Stop();
+                foreach (var d in devices) { d.Stop(); (d as IDisposable)?.Dispose(); }
                 clockTimer.Stop();
                 overview.Dispose();
+                controls.Dispose();
                 alertManager.Dispose();
                 logger.Dispose();
             };
