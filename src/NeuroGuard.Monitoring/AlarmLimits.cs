@@ -33,5 +33,5 @@ public sealed record AlarmLimits(
         return (DeviceStatus.Normal, null);
     }
 
-    private static string Format(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+    private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 }

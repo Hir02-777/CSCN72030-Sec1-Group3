@@ -103,7 +103,7 @@ public sealed class AlertManager : IDisposable
 
     // e.g. "Heart rate 135 bpm, above 130"
     private static string Describe(AlarmLimits limits, DeviceReading reading, string phrase) =>
-        $"{limits.Label} {reading.Value.ToString("0.#", CultureInfo.InvariantCulture)} {limits.Unit}, {phrase}";
+        $"{limits.Label} {reading.Value.ToString("0.##", CultureInfo.InvariantCulture)} {limits.Unit}, {phrase}";
 
     /// <summary>Unsubscribes from the bus.</summary>
     public void Dispose()
