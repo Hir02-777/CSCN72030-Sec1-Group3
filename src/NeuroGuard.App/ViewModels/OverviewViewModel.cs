@@ -44,6 +44,9 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         HeartRate = Row("HeartRate");
         BloodPressure = Row("BloodPressure");
         SpO2 = Row("SpO2");
+        CerebralBloodFlow = Row("CerebralBloodFlow");
+        Motion = Row("Motion");
+        HandFunction = Row("HandFunction");
         Tick();
 
         _subscriptions = new[]
@@ -73,6 +76,15 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
     /// <summary>SpO2 row, if attached.</summary>
     public VitalRowViewModel? SpO2 { get; }
+
+    /// <summary>Brain blood flow (bioimpedance index) row, if attached.</summary>
+    public VitalRowViewModel? CerebralBloodFlow { get; }
+
+    /// <summary>Motion row (state shown as a word), if attached.</summary>
+    public VitalRowViewModel? Motion { get; }
+
+    /// <summary>Hand-function (Box and Blocks score) row, if attached.</summary>
+    public VitalRowViewModel? HandFunction { get; }
 
     /// <summary>Heart-rate limits of the current mode, shown on the Heart Rate Range card.</summary>
     public AlarmLimits HeartRateLimits { get; }

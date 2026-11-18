@@ -73,33 +73,53 @@
 
     <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks -->
     <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*" RowDefinitions="Auto,16,*">
-      <!-- a) Vital Signs -->
-      <Border Classes="card">
+      <!-- a) Vital Signs: two columns of tiles (cardiovascular left, neuro and mobility right) -->
+      <Border Grid.ColumnSpan="3" Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,4" />
-          <Border Classes="row">
-            <Grid ColumnDefinitions="*,Auto">
-              <ContentControl Content="{Binding HeartRate}" ContentTemplate="{StaticResource VitalRowTemplate}" />
-              <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.HeartPulse}" /></Border>
-            </Grid>
-          </Border>
-          <Border Classes="row">
-            <Grid ColumnDefinitions="*,Auto">
-              <ContentControl Content="{Binding BloodPressure}" ContentTemplate="{StaticResource VitalRowTemplate}" />
-              <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Gauge}" /></Border>
-            </Grid>
-          </Border>
-          <Border Classes="row">
-            <Grid ColumnDefinitions="*,Auto">
-              <ContentControl Content="{Binding SpO2}" ContentTemplate="{StaticResource VitalRowTemplate}" />
-              <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
-            </Grid>
-          </Border>
+          <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,8,Auto,8,Auto">
+            <Border Grid.Row="0" Grid.Column="0" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding HeartRate}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.HeartPulse}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="2" Grid.Column="0" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding BloodPressure}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Gauge}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="4" Grid.Column="0" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding SpO2}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="0" Grid.Column="2" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding CerebralBloodFlow}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile green"><PathIcon Data="{StaticResource Icon.Trend}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="2" Grid.Column="2" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding Motion}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.User}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="4" Grid.Column="2" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding HandFunction}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Ruler}" /></Border>
+              </Grid>
+            </Border>
+          </Grid>
         </StackPanel>
       </Border>
 
-      <!-- b) Heart Rate Range -->
-      <Border Grid.Column="2" Classes="card">
+      <!-- b) Heart Rate Range (right column, above the timeline) -->
+      <Border Grid.Column="4" Classes="card">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="cardTitle" Text="Heart Rate Range" />
@@ -181,8 +201,8 @@
         </DockPanel>
       </Border>
 
-      <!-- d) Alarm Timeline (right column, full height) -->
-      <Border Grid.Column="4" Grid.RowSpan="3" Classes="card">
+      <!-- d) Alarm Timeline (right column, below the range card) -->
+      <Border Grid.Row="2" Grid.Column="4" Classes="card">
         <DockPanel>
           <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
             <TextBlock Classes="cardTitle" Text="Alarm Timeline" />
