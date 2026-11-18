@@ -25,6 +25,7 @@ public sealed class DeviceFactory
         ["Motion"] = (c, csv, bus, clock, warn) => new MotionSensor(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["HandFunction"] = (c, csv, bus, clock, warn) => new HandFunctionAssessor(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["SmartBed"] = (c, csv, bus, clock, warn) => new SmartBed(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
+        ["AlarmSystem"] = (c, _, bus, clock, _) => new AlarmSystem(c.Id, c.PatientId, bus, clock),
     };
 
     // TODO: move each type into Creators when its class is merged.
@@ -35,7 +36,6 @@ public sealed class DeviceFactory
         ["InfusionPump"] = "teammate, Sprint 2",
         ["OxygenValve"] = "teammate, Sprint 2",
         ["RoomLight"] = "teammate, Sprint 2",
-        ["AlarmSystem"] = "S2-08",
     };
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
