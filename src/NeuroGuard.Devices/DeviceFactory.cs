@@ -24,6 +24,7 @@ public sealed class DeviceFactory
         ["CerebralBloodFlow"] = (c, csv, bus, clock, warn) => new CerebralBloodFlowSensor(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["Motion"] = (c, csv, bus, clock, warn) => new MotionSensor(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["HandFunction"] = (c, csv, bus, clock, warn) => new HandFunctionAssessor(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
+        ["SmartBed"] = (c, csv, bus, clock, warn) => new SmartBed(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
     };
 
     // TODO: move each type into Creators when its class is merged.
@@ -34,7 +35,6 @@ public sealed class DeviceFactory
         ["InfusionPump"] = "teammate, Sprint 2",
         ["OxygenValve"] = "teammate, Sprint 2",
         ["RoomLight"] = "teammate, Sprint 2",
-        ["SmartBed"] = "S2-08",
         ["AlarmSystem"] = "S2-08",
     };
 
