@@ -32,6 +32,109 @@ public class DatabaseLoggerTests
     private long Count(string table) => (long)Scalar(_dbPath, $"SELECT COUNT(*) FROM {table}")!;
 
     [TestMethod]
+    public void ReadingBatch_CommitsOnlyWhenFull_WhileActionsRemainImmediate()
+    {
+        using var logger = new DatabaseLogger(_bus, _dbPath, readingBatchSize: 2);
+        _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T, 82, "bpm"));
+        Assert.AreEqual(0L, Count("Readings"), "A partial batch should remain buffered.");
+
+        // Alarms and nurse actions must not wait for a full telemetry batch.
+        _bus.Publish(new ControlCommand("IV-01", "RateMlPerHour", "10", "20", "N001", T));
+        _bus.Publish(new ModeChangeMessage("P003", "Acute", "Critical", "N001", T));
+        _bus.Publish(new AlarmMessage(Guid.NewGuid(), "HR-01", "P003", 135, "above 130",
+            AlarmSeverity.Alarm, AlarmState.Active, null, T, "High heart rate"));
+        Assert.AreEqual(1L, Count("ControlActions"));
+        Assert.AreEqual(1L, Count("ModeChanges"));
+        Assert.AreEqual(1L, Count("Alarms"));
+        Assert.AreEqual(0L, Count("Readings"));
+
+        _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T.AddSeconds(1), 83, "bpm"));
+        Assert.AreEqual(2L, Count("Readings"), "A separate connection must see the committed batch.");
+        Assert.AreEqual(1L, Count("Devices"));
+    }
+
+    [TestMethod]
+    public void Flush_PersistsPartialBatch_WithoutDuplicatingReadings()
+    {
+        using var logger = new DatabaseLogger(_bus, _dbPath);
+        _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T, 82, "bpm"));
+        logger.Flush();
+        logger.Flush();
+        Assert.AreEqual(1L, Count("Readings"));
+    }
+
+    [TestMethod]
+    public void FullAndPartialBatches_PersistAfterDisposeAndReopen()
+    {
+        using (new DatabaseLogger(_bus, _dbPath, readingBatchSize: 2))
+        {
+            for (int i = 0; i < 5; i++)
+                _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T.AddSeconds(i), 80 + i, "bpm"));
+            Assert.AreEqual(4L, Count("Readings"));
+        }
+
+        using var reopened = new DatabaseLogger(new MessageBus(), _dbPath);
+        Assert.AreEqual(5L, Count("Readings"), "Shutdown must flush the last incomplete batch.");
+        Assert.AreEqual(84.0, Scalar(_dbPath, "SELECT Value FROM Readings ORDER BY Id DESC LIMIT 1"));
+    }
+
+    [TestMethod]
+    public void FailedBatch_RollsBackAllRows_AndCanBeRetried()
+    {
+        using var logger = new DatabaseLogger(_bus, _dbPath, readingBatchSize: 2);
+        // Fail on the second reading to prove that the first insert also rolls back.
+        ExecuteSql("""
+            CREATE TRIGGER reject_test_reading BEFORE INSERT ON Readings
+            WHEN NEW.Value = 83 BEGIN SELECT RAISE(ABORT, 'test write failure'); END;
+            """);
+        var errors = new List<Exception>();
+        _bus.HandlerFailed += (error, _) => errors.Add(error);
+        _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T, 82, "bpm"));
+        _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T, 83, "bpm"));
+        Assert.AreEqual(1, errors.Count);
+        Assert.IsInstanceOfType<SqliteException>(errors[0]);
+        Assert.AreEqual(0L, Count("Readings"));
+        Assert.AreEqual(0L, Count("Devices"));
+
+        ExecuteSql("DROP TRIGGER reject_test_reading;");
+        logger.Flush();
+        Assert.AreEqual(2L, Count("Readings"), "The failed batch must remain available for retry.");
+        Assert.AreEqual(1L, Count("Devices"));
+    }
+
+    [TestMethod]
+    public void ConcurrentPublishers_LogEveryReadingOnce()
+    {
+        using var logger = new DatabaseLogger(_bus, _dbPath, readingBatchSize: 10);
+        var errors = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+        _bus.HandlerFailed += (error, _) => errors.Add(error);
+        Parallel.For(0, 100, i =>
+            _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T.AddSeconds(i), i, "bpm")));
+        logger.Flush();
+        Assert.AreEqual(0, errors.Count);
+        Assert.AreEqual(100L, Count("Readings"));
+        Assert.AreEqual(100L, Scalar(_dbPath, "SELECT COUNT(DISTINCT Timestamp) FROM Readings"));
+    }
+
+    [DataTestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    public void InvalidBatchSize_IsRejected(int batchSize)
+    {
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+            new DatabaseLogger(_bus, _dbPath, batchSize));
+    }
+
+    private void ExecuteSql(string sql)
+    {
+        using var connection = new SqliteConnection($"Data Source={_dbPath};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    [TestMethod]
     public void CreatesAllTables_AndUsesWal()
     {
         using (new DatabaseLogger(_bus, _dbPath)) { }
