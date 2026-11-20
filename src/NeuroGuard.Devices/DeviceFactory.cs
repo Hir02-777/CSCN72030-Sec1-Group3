@@ -25,6 +25,8 @@ public sealed class DeviceFactory
         ["Motion"] = (c, csv, bus, clock, warn) => new MotionSensor(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["HandFunction"] = (c, csv, bus, clock, warn) => new HandFunctionAssessor(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["SmartBed"] = (c, csv, bus, clock, warn) => new SmartBed(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
+        ["InfusionPump"] = (c, csv, bus, clock, warn) => new InfusionPump(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
+        ["LocationTag"] = (c, csv, bus, clock, warn) => new LocationTag(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["AlarmSystem"] = (c, _, bus, clock, _) => new AlarmSystem(c.Id, c.PatientId, bus, clock),
     };
 
@@ -32,8 +34,6 @@ public sealed class DeviceFactory
     private static readonly Dictionary<string, string> Pending = new()
     {
         ["Thermometer"] = "Marcus, S2-02",
-        ["LocationTag"] = "teammate, Sprint 2",
-        ["InfusionPump"] = "teammate, Sprint 2",
         ["OxygenValve"] = "teammate, Sprint 2",
         ["RoomLight"] = "teammate, Sprint 2",
     };

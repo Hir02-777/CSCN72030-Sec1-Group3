@@ -14,6 +14,9 @@ public sealed record DeviceReading(
     DeviceStatus Status = DeviceStatus.Normal,
     double? SecondaryValue = null) : IMessage
 {
+    /// <summary>Optional descriptive telemetry, such as a location name or pump state.</summary>
+    public string? TextValue { get; init; }
+
     /// <inheritdoc />
     public string Source => DeviceId;
 
