@@ -27,6 +27,7 @@ public sealed class DeviceFactory
         ["SmartBed"] = (c, csv, bus, clock, warn) => new SmartBed(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["InfusionPump"] = (c, csv, bus, clock, warn) => new InfusionPump(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["LocationTag"] = (c, csv, bus, clock, warn) => new LocationTag(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
+        ["RoomLight"] = (c, csv, bus, clock, warn) => new RoomLight(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["AlarmSystem"] = (c, _, bus, clock, _) => new AlarmSystem(c.Id, c.PatientId, bus, clock),
     };
 
@@ -35,7 +36,6 @@ public sealed class DeviceFactory
     {
         ["Thermometer"] = "Marcus, S2-02",
         ["OxygenValve"] = "teammate, Sprint 2",
-        ["RoomLight"] = "teammate, Sprint 2",
     };
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };

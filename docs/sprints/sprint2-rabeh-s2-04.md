@@ -2,51 +2,54 @@
 
 ## Changes
 
-Added `InfusionPump` and `LocationTag` using the existing `SensorBase` CSV replay.
-Both are registered in `DeviceFactory` and are no longer skipped at startup.
-The shared reading message has an optional `TextValue` property; existing numeric
-readings and constructors are unchanged. SensorBase has a parsing hook so each
-device can add descriptive telemetry without sharing mutable parsing state.
+Added `InfusionPump` and `LocationTag` and registered both in `DeviceFactory`.
+They replay CSV rows using `SensorBase`, like the existing sensors.
 
-| Device | CSV columns | Message fields |
-| --- | --- | --- |
-| InfusionPump | seconds,rate_ml_per_hour,remaining_percent,blocked | Value: mL/h; SecondaryValue: remaining percent; TextValue: Running, Stopped or Blocked |
-| LocationTag | seconds,location,elapsed_minutes | Value: minutes since the simulated stroke alert; TextValue: location name |
+The pump publishes its flow rate in mL/h, remaining percentage and state
+(Running, Stopped or Blocked). The location tag publishes the location name
+and minutes since the simulated stroke alert.
 
-The seconds column follows the existing CSV format; replay advances one row per
-device tick, not according to that column. The sample accelerates the scenario for
-demonstration. Elapsed minutes come from the CSV, not the computer's clock; EOF
-restarts the simulated timeline. The message timestamp still uses the injected clock.
-Location names must be nonempty and cannot contain commas in this simple CSV format.
+`DeviceReading.TextValue` holds the state or location name. Existing numeric
+readings still use the same constructor. A parsing hook in `SensorBase` lets
+these devices add text to each reading.
 
-The IV sample includes normal flow, less than 10% remaining, blockage, recovery and
-an empty stopped pump. The location sample includes CT scan, return to Room 3 and
-59, 60 and 61 elapsed minutes. Non-finite or negative flow/time, percentages outside
-0-100, invalid blockage flags and malformed rows are skipped with a warning.
+## Sample data
 
-This issue implements telemetry. Pump commands belong to S2-06. Alarm rules belong
-to S2-10, and dashboard tiles belong to S2-11. These devices publish Normal readings
-for the central AlertManager to classify, following the existing project design.
+- `infusion_pump.csv`: seconds, rate_ml_per_hour, remaining_percent, blocked.
+  Includes normal flow, less than 10% remaining, blockage, recovery and an empty pump.
+- `location.csv`: seconds, location, elapsed_minutes.
+  Includes CT scan, return to Room 3, and readings at 59, 60 and 61 minutes.
 
-## SQLite compatibility
+Each tick reads one row; the seconds column does not schedule playback.
+Elapsed minutes come from the CSV, and reaching the end restarts the scenario.
+Message timestamps use the injected clock. Location names cannot be empty or
+contain commas with this CSV parser.
 
-The logger stores TextValue in a nullable Readings column using a parameter.
-Existing databases gain this column without deleting old rows. Older readings keep
-NULL text. Reopening an upgraded database does not add another column.
+Malformed rows are skipped with a warning. This includes negative or non-finite
+flow/time, percentages outside 0-100 and blockage flags other than 0 or 1.
 
-PR #4 changes the same logger for batching and is not part of this branch's baseline.
-When integrating both changes, retain TextValue in the schema, migration and batched
-insert, and run both sets of logger tests. No automatic merge is assumed.
+S2-04 covers telemetry. Pump controls are part of S2-06, alarm rules belong to
+S2-10 and dashboard tiles belong to S2-11. Readings use Normal status so the
+central AlertManager can classify them.
 
-## Verification
+## Database
 
-Run `dotnet test --filter "FullyQualifiedName~InfusionPumpTests|FullyQualifiedName~LocationTagTests|FullyQualifiedName~TelemetryPersistenceTests"`
-for the new tests, then `dotnet test` for all regression tests.
+The logger saves `TextValue` using a SQL parameter. Existing databases gain a
+nullable column without losing old rows; older readings keep NULL text.
+Reopening an upgraded database does not add the column again.
 
-Tests cover message identity/units, flow and remaining volume, explicit blockage,
-location changes, elapsed-minute boundaries, rejected rows, recovery after bad input,
-EOF looping, shipped configuration and persistence/migration of descriptive fields.
+The S2-04 baseline does not include PR #4's batching changes. When combining
+them, keep `TextValue` in the schema, migration and batched insert, then run
+both sets of logger tests.
 
-Local results: all 27 new test cases passed, and the full suite passed 244 tests
-with no failures or skipped tests. This branch starts from current main; PR #4's
-seven batching test cases are not in this baseline yet.
+## Testing
+
+```sh
+dotnet test --filter "FullyQualifiedName~InfusionPumpTests|FullyQualifiedName~LocationTagTests|FullyQualifiedName~TelemetryPersistenceTests"
+dotnet test
+```
+
+The S2-04 test run passed 27 new cases and 244 tests overall, with no failures
+or skips. Those totals are for S2-04 before S2-06 and exclude PR #4's seven
+batching cases. Tests cover device identity and units, sample scenarios,
+invalid rows, recovery, CSV looping and database persistence/migration.

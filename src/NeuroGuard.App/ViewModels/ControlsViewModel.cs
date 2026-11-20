@@ -17,7 +17,7 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
     /// <summary>Prefix devices put on the reason of a rejected command.</summary>
     public const string RejectedPrefix = "command rejected: ";
 
-    // shortcut: teammates' device ids and settings mirror data/devices.json; read them from their classes once merged.
+    // Fallback ids mirror data/devices.json when a device is absent from the supplied list.
     private const string InfusionPumpId = "IV-01";
     private const string OxygenValveId = "O2-01";
     private const string RoomLightId = "LIGHT-01";
@@ -38,6 +38,8 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
         var list = devices.ToList();
         var bed = list.FirstOrDefault(d => d.DeviceType == "SmartBed");
         var hand = list.FirstOrDefault(d => d.DeviceType == "HandFunction");
+        var pump = list.FirstOrDefault(d => d.DeviceType == "InfusionPump");
+        var light = list.FirstOrDefault(d => d.DeviceType == "RoomLight");
 
         SmartBed = new ControlCardViewModel("Smart Bed – head angle", "Head of bed elevation, 0–45°.",
             bed?.Id ?? "BED-01", Bed.HeadAngleSetting, "°", Bed.MinAngle, Bed.MaxAngle, 5,
@@ -47,14 +49,18 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
             Current(hand, HandFunctionAssessor.ScheduleSetting, HandFunctionAssessor.DefaultScheduleMinutes),
             riskyDelta: 120, useSlider: false, null, Request);
 
-        // TODO: replace these placeholders' ids, settings and ranges with the owners' classes when merged.
+        // Oxygen remains a placeholder until its device is merged.
         const string notMerged = "Placeholder – the device is not merged yet; the command is only sent on the bus.";
-        InfusionRate = new ControlCardViewModel("IV rate", "Infusion pump rate.", InfusionPumpId, "RateMlPerHour", "mL/h",
-            0, 250, 5, 50, riskyDelta: 0, useSlider: true, notMerged, Request);
+        InfusionRate = new ControlCardViewModel("IV rate", "Requested infusion pump rate.", pump?.Id ?? InfusionPumpId,
+            InfusionPump.RateSetting, "mL/h", InfusionPump.MinRate, InfusionPump.MaxRate, 5,
+            Current(pump, InfusionPump.RateSetting, 50), riskyDelta: 0, useSlider: true,
+            pump is null ? notMerged : null, Request);
         OxygenFlow = new ControlCardViewModel("O2 flow", "Oxygen valve flow.", OxygenValveId, "FlowLitresPerMinute", "L/min",
             0, 15, 0.5, 2, riskyDelta: 0, useSlider: true, notMerged, Request);
-        RoomLights = new ControlCardViewModel("Room lights", "Room light brightness.", RoomLightId, "BrightnessPercent", "%",
-            0, 100, 10, 60, riskyDelta: double.PositiveInfinity, useSlider: true, notMerged, Request);
+        RoomLights = new ControlCardViewModel("Room lights", "Room light brightness.", light?.Id ?? RoomLightId,
+            RoomLight.BrightnessSetting, "%", RoomLight.MinBrightness, RoomLight.MaxBrightness, 10,
+            Current(light, RoomLight.BrightnessSetting, 60), riskyDelta: double.PositiveInfinity, useSlider: true,
+            light is null ? notMerged : null, Request);
         Cards = new[] { SmartBed, HandSchedule, InfusionRate, OxygenFlow, RoomLights };
 
         _subscriptions = new[]
@@ -76,13 +82,13 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
     /// <summary>Hand-function test schedule.</summary>
     public ControlCardViewModel HandSchedule { get; }
 
-    /// <summary>IV rate (placeholder).</summary>
+    /// <summary>Requested IV rate; changes require confirmation.</summary>
     public ControlCardViewModel InfusionRate { get; }
 
     /// <summary>O2 flow (placeholder).</summary>
     public ControlCardViewModel OxygenFlow { get; }
 
-    /// <summary>Room lights (placeholder).</summary>
+    /// <summary>Room light brightness.</summary>
     public ControlCardViewModel RoomLights { get; }
 
     /// <summary>All cards.</summary>
@@ -123,9 +129,14 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
 
     private void OnReading(DeviceReading reading)
     {
-        if (reading.DeviceId != SmartBed.DeviceId) return;
-        if (!SmartBed.HasChange) SmartBed.Value = reading.Value; // don't move the slider while the nurse edits it
-        SmartBed.AppliedValue = reading.Value;
+        var card = reading.DeviceId == SmartBed.DeviceId ? SmartBed
+            : reading.DeviceId == RoomLights.DeviceId ? RoomLights
+            : reading.DeviceId == InfusionRate.DeviceId ? InfusionRate : null;
+        if (card is null) return;
+        // A blocked/empty pump reports actual zero flow, not a change to the requested rate.
+        if (card == InfusionRate && (reading.TextValue == "Blocked" || reading.SecondaryValue == 0)) return;
+        if (!card.HasChange) card.Value = reading.Value; // don't move a slider while the nurse edits it
+        card.AppliedValue = reading.Value;
     }
 
     private void OnAlarm(AlarmMessage alarm)
