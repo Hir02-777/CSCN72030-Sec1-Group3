@@ -32,8 +32,8 @@ Types that are not merged yet are registered but skipped at start-up with a warn
 | BED-01 | SmartBed | `SmartBed` | `smart_bed.csv` | ° | `HeadAngleDegrees` (0–45) | Sprint 2 |
 | ALM-01 | AlarmSystem | `AlarmSystem` | – | – | `Acknowledge` / `Silence` (2 min) / `Escalate` | Sprint 2 |
 | TEMP-01 | Thermometer | – | – | – | – | Pending (Marcus, S2-02) |
-| LOC-01 | LocationTag | – | – | – | – | Pending (teammate) |
-| IV-01 | InfusionPump | – | – | – | placeholder card on Controls | Pending (teammate) |
+| LOC-01 | LocationTag | `LocationTag` | `location.csv` | min | - | Sprint 2 telemetry (S2-04) |
+| IV-01 | InfusionPump | `InfusionPump` | `infusion_pump.csv` | mL/h | controls pending S2-06 | Sprint 2 telemetry (S2-04) |
 | O2-01 | OxygenValve | – | – | – | placeholder card on Controls | Pending (teammate) |
 | LIGHT-01 | RoomLight | – | – | – | placeholder card on Controls | Pending (teammate) |
 

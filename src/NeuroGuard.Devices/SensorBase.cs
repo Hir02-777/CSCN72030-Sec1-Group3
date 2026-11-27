@@ -81,6 +81,14 @@ public abstract class SensorBase : IDevice
     /// </summary>
     protected abstract (double Value, double? SecondaryValue) Parse(string[] fields);
 
+    /// <summary>Parses a row into a message; devices with descriptive telemetry may add TextValue.</summary>
+    protected virtual DeviceReading ParseReading(string[] fields)
+    {
+        var (value, secondary) = Parse(fields);
+        return new DeviceReading(Id, DeviceType, PatientId, Clock.Now, value, Unit,
+            DeviceStatus.Normal, secondary);
+    }
+
     /// <summary>Parses column <paramref name="index"/> as an invariant-culture number.</summary>
     protected static double Field(string[] fields, int index) =>
         index < fields.Length && double.TryParse(fields[index], NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
@@ -97,11 +105,10 @@ public abstract class SensorBase : IDevice
             _next = (_next + 1) % _rows.Length; // loop back to the first data line at EOF
         }
 
-        double value;
-        double? secondary;
+        DeviceReading reading;
         try
         {
-            (value, secondary) = Parse(row.Text.Split(',', StringSplitOptions.TrimEntries));
+            reading = ParseReading(row.Text.Split(',', StringSplitOptions.TrimEntries));
         }
         catch (FormatException ex)
         {
@@ -109,7 +116,6 @@ public abstract class SensorBase : IDevice
             return false;
         }
 
-        var reading = new DeviceReading(Id, DeviceType, PatientId, _clock.Now, value, Unit, DeviceStatus.Normal, secondary);
         _bus.Publish(reading);
         OnPublished(reading);
         return true;

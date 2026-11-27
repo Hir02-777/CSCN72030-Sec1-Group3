@@ -24,7 +24,8 @@ public sealed class DatabaseLogger : IDisposable
             Value          REAL NOT NULL,
             SecondaryValue REAL,
             Unit           TEXT NOT NULL,
-            Status         TEXT NOT NULL);
+            Status         TEXT NOT NULL,
+            TextValue      TEXT);
         CREATE TABLE IF NOT EXISTS Alarms (
             Id         INTEGER PRIMARY KEY AUTOINCREMENT,
             AlarmId    TEXT NOT NULL,
@@ -82,6 +83,7 @@ public sealed class DatabaseLogger : IDisposable
         _connection.Open();
         Execute("PRAGMA journal_mode=WAL;");
         Execute(Schema);
+        EnsureTextValueColumn();
 
         _subscription = bus.Subscribe<IMessage>(Log);
     }
@@ -150,11 +152,11 @@ public sealed class DatabaseLogger : IDisposable
             Execute(transaction, "INSERT OR IGNORE INTO Devices (DeviceId, DeviceType, Unit, PatientId) VALUES ($d, $t, $u, $p);",
                 ("$d", r.DeviceId), ("$t", r.DeviceType), ("$u", r.Unit), ("$p", r.PatientId));
             Execute(transaction, """
-                    INSERT INTO Readings (DeviceId, PatientId, Timestamp, Value, SecondaryValue, Unit, Status)
-                    VALUES ($d, $p, $ts, $v, $v2, $u, $s);
+                    INSERT INTO Readings (DeviceId, PatientId, Timestamp, Value, SecondaryValue, Unit, Status, TextValue)
+                    VALUES ($d, $p, $ts, $v, $v2, $u, $s, $text);
                     """,
                 ("$d", r.DeviceId), ("$p", r.PatientId), ("$ts", Iso(r.Timestamp)), ("$v", r.Value),
-                ("$v2", r.SecondaryValue), ("$u", r.Unit), ("$s", r.Status.ToString()));
+                ("$v2", r.SecondaryValue), ("$u", r.Unit), ("$s", r.Status.ToString()), ("$text", r.TextValue));
         }
         transaction.Commit();
         // Keep the batch intact if any statement or the commit fails, allowing an explicit retry.
@@ -162,6 +164,20 @@ public sealed class DatabaseLogger : IDisposable
     }
 
     private static string Iso(DateTime t) => t.ToString("O");
+
+    // Upgrade existing Sprint 1 databases without deleting their recorded readings.
+    private void EnsureTextValueColumn()
+    {
+        bool found = false;
+        using (var command = _connection.CreateCommand())
+        {
+            command.CommandText = "PRAGMA table_info(Readings);";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                if (string.Equals(reader.GetString(1), "TextValue", StringComparison.OrdinalIgnoreCase)) found = true;
+        }
+        if (!found) Execute("ALTER TABLE Readings ADD COLUMN TextValue TEXT;");
+    }
 
     private void Execute(string sql, params (string Name, object? Value)[] parameters)
         => Execute(null, sql, parameters);
