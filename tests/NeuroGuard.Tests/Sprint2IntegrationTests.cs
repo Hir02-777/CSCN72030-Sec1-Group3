@@ -120,6 +120,10 @@ public class Sprint2IntegrationTests
         using (var logger = new DatabaseLogger(bus, _dbPath))
         using (var manager = new AlertManager(bus))
         {
+
+            using var alarmSystem = new AlarmSystem(
+                "ALM-01", "P003", bus);
+
             var device = new BloodPressureMonitor(
                 "BP-01",
                 "P003",
@@ -135,7 +139,7 @@ public class Sprint2IntegrationTests
 
             using var dashboard = new OverviewViewModel(
                 bus,
-                new IDevice[] { device },
+                new IDevice[] { device, alarmSystem },
                 SystemClock.Instance,
                 action => action(),
                 "N001");
