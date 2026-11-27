@@ -1,0 +1,25 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+- task: UseDotNet@2
+  displayName: 'Install .NET 8 SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '8.0.x'
+
+- script: dotnet restore NeuroGuard.sln
+  displayName: 'Restore'
+
+- script: dotnet build NeuroGuard.sln -c Release --no-restore
+  displayName: 'Build'
+
+- task: DotNetCoreCLI@2
+  displayName: 'Test'
+  inputs:
+    command: 'test'
+    projects: 'tests/**/*.csproj'
+    arguments: '-c Release --no-build'

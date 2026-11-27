@@ -32,8 +32,14 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     /// <summary>Current lifecycle state.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText), nameof(TimeRange), nameof(IsActive), nameof(IsCleared),
-        nameof(IsAlarmTone), nameof(IsWarningTone))]
+        nameof(IsAlarmTone), nameof(IsWarningTone), nameof(NeedsAction), nameof(IsSilenced), nameof(IsEscalated),
+        nameof(CanSilence), nameof(CanEscalate))]
     private AlarmState _state;
+
+    /// <summary>Nurse who last silenced or escalated the alarm, if any.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateText))]
+    private string? _actionBy;
 
     /// <summary>When the alarm cleared, if it has.</summary>
     [ObservableProperty]
@@ -58,12 +64,29 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     public string StateText => $"{SeverityText} · " + State switch
     {
         AlarmState.Acknowledged => $"Acknowledged by {AcknowledgedBy}",
+        AlarmState.Silenced => $"Silenced by {ActionBy} (2 min)",
+        AlarmState.Escalated => $"ESCALATED by {ActionBy}",
         AlarmState.Cleared => AcknowledgedBy is null ? "Cleared" : $"Cleared (acknowledged by {AcknowledgedBy})",
         _ => "Active",
     };
 
     /// <summary>True while not yet acknowledged or cleared.</summary>
     public bool IsActive => State == AlarmState.Active;
+
+    /// <summary>True while a nurse still has to act: Active, Silenced or Escalated.</summary>
+    public bool NeedsAction => State is AlarmState.Active or AlarmState.Silenced or AlarmState.Escalated;
+
+    /// <summary>True while silenced.</summary>
+    public bool IsSilenced => State == AlarmState.Silenced;
+
+    /// <summary>True while escalated (highlighted on the overview).</summary>
+    public bool IsEscalated => State == AlarmState.Escalated;
+
+    /// <summary>Silence is allowed from Active only.</summary>
+    public bool CanSilence => State == AlarmState.Active;
+
+    /// <summary>Escalate is allowed from Active, Silenced or Acknowledged.</summary>
+    public bool CanEscalate => State is AlarmState.Active or AlarmState.Silenced or AlarmState.Acknowledged;
 
     /// <summary>True once the value is back to normal.</summary>
     public bool IsCleared => State == AlarmState.Cleared;
@@ -74,19 +97,21 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     /// <summary>Amber bar: a warning that has not cleared.</summary>
     public bool IsWarningTone => !IsCleared && Severity == AlarmSeverity.Warning;
 
-    /// <summary>Applies a later message about this alarm (Acknowledged or Cleared).</summary>
+    /// <summary>Applies a later message about this alarm (Acknowledged, Silenced, Escalated, Active again or Cleared).</summary>
     public void Apply(AlarmMessage message)
     {
-        if (message.State == AlarmState.Acknowledged)
-        {
-            AcknowledgedBy = message.NurseId;
-            if (State == AlarmState.Active) State = AlarmState.Acknowledged;
-        }
-        else if (message.State == AlarmState.Cleared)
+        if (message.State == AlarmState.Cleared)
         {
             Ended = message.Timestamp;
             State = AlarmState.Cleared;
+            return;
         }
+        if (State == AlarmState.Cleared) return; // a cleared alarm stays cleared
+
+        if (message.State == AlarmState.Acknowledged) AcknowledgedBy = message.NurseId;
+        else if (message.State is AlarmState.Silenced or AlarmState.Escalated) ActionBy = message.NurseId;
+        else if (State != AlarmState.Silenced) return; // Active again only ends a silence
+        State = message.State;
     }
 
     private static string Time(DateTime t) => t.ToString("HH:mm:ss", CultureInfo.InvariantCulture);

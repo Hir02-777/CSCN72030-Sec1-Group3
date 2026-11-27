@@ -66,6 +66,12 @@ public abstract class SensorBase : IDevice
     /// <inheritdoc />
     public bool IsRunning => Volatile.Read(ref _timer) is not null;
 
+    /// <summary>The bus this device publishes on.</summary>
+    protected IMessageBus Bus => _bus;
+
+    /// <summary>The device's clock.</summary>
+    protected IClock Clock => _clock;
+
     /// <summary>Current publish interval (zero until started).</summary>
     public TimeSpan Interval { get; private set; }
 
@@ -74,6 +80,14 @@ public abstract class SensorBase : IDevice
     /// Throw <see cref="FormatException"/> (e.g. via <see cref="Field"/>) for a malformed line.
     /// </summary>
     protected abstract (double Value, double? SecondaryValue) Parse(string[] fields);
+
+    /// <summary>Parses a row into a message; devices with descriptive telemetry may add TextValue.</summary>
+    protected virtual DeviceReading ParseReading(string[] fields)
+    {
+        var (value, secondary) = Parse(fields);
+        return new DeviceReading(Id, DeviceType, PatientId, Clock.Now, value, Unit,
+            DeviceStatus.Normal, secondary);
+    }
 
     /// <summary>Parses column <paramref name="index"/> as an invariant-culture number.</summary>
     protected static double Field(string[] fields, int index) =>
@@ -91,11 +105,10 @@ public abstract class SensorBase : IDevice
             _next = (_next + 1) % _rows.Length; // loop back to the first data line at EOF
         }
 
-        double value;
-        double? secondary;
+        DeviceReading reading;
         try
         {
-            (value, secondary) = Parse(row.Text.Split(',', StringSplitOptions.TrimEntries));
+            reading = ParseReading(row.Text.Split(',', StringSplitOptions.TrimEntries));
         }
         catch (FormatException ex)
         {
@@ -103,9 +116,13 @@ public abstract class SensorBase : IDevice
             return false;
         }
 
-        _bus.Publish(new DeviceReading(Id, DeviceType, PatientId, _clock.Now, value, Unit, DeviceStatus.Normal, secondary));
+        _bus.Publish(reading);
+        OnPublished(reading);
         return true;
     }
+
+    /// <summary>Called after each reading is published; lets a device react to its own data (e.g. score drops).</summary>
+    protected virtual void OnPublished(DeviceReading reading) { }
 
     /// <inheritdoc />
     public void Start(TimeSpan interval)

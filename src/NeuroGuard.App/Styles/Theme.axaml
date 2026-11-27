@@ -52,6 +52,14 @@
   <Color x:Key="Color.Tile.Green">#EAF6EE</Color>
   <Color x:Key="Color.Tile.GreenIcon">#3DAA5C</Color>
 
+  <!-- Modal scrim behind dialogs -->
+  <Color x:Key="Color.Scrim">#661F2937</Color>
+
+  <!-- Fluent accent (sliders, number boxes, focus) follows our green -->
+  <Color x:Key="SystemAccentColor">#2B8048</Color>
+  <Color x:Key="SystemAccentColorDark1">#246C3D</Color>
+  <Color x:Key="SystemAccentColorLight1">#3DAA5C</Color>
+
   <!-- Brushes -->
   <SolidColorBrush x:Key="Brush.Page" Color="{StaticResource Color.Page}" />
   <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}" />
@@ -62,6 +70,7 @@
   <SolidColorBrush x:Key="Brush.TextSecondary" Color="{StaticResource Color.TextSecondary}" />
   <SolidColorBrush x:Key="Brush.Grid" Color="{StaticResource Color.Grid}" />
   <SolidColorBrush x:Key="Brush.Cleared" Color="{StaticResource Color.Cleared}" />
+  <SolidColorBrush x:Key="Brush.Scrim" Color="{StaticResource Color.Scrim}" />
   <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}" />
   <SolidColorBrush x:Key="Brush.AccentSoft" Color="{StaticResource Color.AccentSoft}" />
   <SolidColorBrush x:Key="Brush.AccentStrong" Color="{StaticResource Color.AccentStrong}" />

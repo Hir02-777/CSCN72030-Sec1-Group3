@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NeuroGuard.App.ViewModels"
              xmlns:c="using:NeuroGuard.App.Controls"
+             xmlns:views="using:NeuroGuard.App.Views"
              x:Class="NeuroGuard.App.Views.OverviewView"
              x:DataType="vm:OverviewViewModel">
   <UserControl.Resources>
@@ -27,6 +28,7 @@
     </DataTemplate>
   </UserControl.Resources>
 
+  <Panel>
   <Grid Margin="{StaticResource Padding.Page}" RowDefinitions="Auto,Auto,*">
     <!-- Header: title + subtitle, mode chip + clock -->
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
@@ -35,12 +37,22 @@
         <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-        <Border Classes="chip">
+        <!-- Mode selector: pick a mode, then confirm in the dialog -->
+        <Button Classes="chip" Classes.acute="{Binding ModeIsAcute}" Classes.stable="{Binding ModeIsStable}"
+                AutomationProperties.Name="Monitoring mode" ToolTip.Tip="Change monitoring mode">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <PathIcon Data="{StaticResource Icon.Pulse}" Width="12" Height="12" />
             <TextBlock Text="{Binding Mode}" />
+            <TextBlock Text="▾" />
           </StackPanel>
-        </Border>
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Header="Critical" Command="{Binding RequestModeCommand}" CommandParameter="Critical" />
+              <MenuItem Header="Acute" Command="{Binding RequestModeCommand}" CommandParameter="Acute" />
+              <MenuItem Header="Stable" Command="{Binding RequestModeCommand}" CommandParameter="Stable" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
         <StackPanel Orientation="Horizontal" Spacing="6">
           <PathIcon Data="{StaticResource Icon.Clock}" Width="14" Height="14" Foreground="{StaticResource Brush.TextSecondary}" />
           <TextBlock Classes="secondary" Text="{Binding ClockText}" VerticalAlignment="Center" />
@@ -48,8 +60,9 @@
       </StackPanel>
     </Grid>
 
-    <!-- Alarm banner: only while an alarm is Active -->
-    <Border Grid.Row="1" Classes="banner" Classes.warning="{Binding BannerIsWarning}" IsVisible="{Binding HasBanner}" Margin="0,0,0,16">
+    <!-- Alarm banner: while an alarm still needs action (Active, Silenced or Escalated) -->
+    <Border Grid.Row="1" Classes="banner" Classes.warning="{Binding BannerIsWarning}"
+            Classes.escalated="{Binding BannerAlarm.IsEscalated, FallbackValue=False}" IsVisible="{Binding HasBanner}" Margin="0,0,0,16">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <PathIcon Data="{StaticResource Icon.Alert}" Width="20" Height="20" Margin="0,0,12,0"
                   Foreground="{StaticResource Brush.Alarm.Text}" VerticalAlignment="Center" />
@@ -57,49 +70,83 @@
                     DataContext="{Binding BannerAlarm}" x:DataType="vm:AlarmItemViewModel">
           <TextBlock FontSize="{StaticResource FontSize.CardTitle}" FontWeight="Bold" Text="{Binding Reason}" />
           <TextBlock Classes="caption" Foreground="{StaticResource Brush.Text}">
-            <Run Text="{Binding SeverityText}" FontWeight="SemiBold" />
+            <Run Text="{Binding StateText}" FontWeight="SemiBold" />
             <Run Text=" · " />
             <Run Text="{Binding StartedText}" />
           </TextBlock>
         </StackPanel>
-        <Button Grid.Column="2" Classes="primary" Command="{Binding AcknowledgeCommand}" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <PathIcon Data="{StaticResource Icon.Check}" Width="14" Height="14" Foreground="White" />
-            <TextBlock Text="Acknowledge" />
-          </StackPanel>
-        </Button>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="secondary" Command="{Binding SilenceCommand}" ToolTip.Tip="Silence for 2 minutes">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource Icon.Bell}" Width="14" Height="14" />
+              <TextBlock Text="Silence 2 min" />
+            </StackPanel>
+          </Button>
+          <Button Classes="secondary" Command="{Binding EscalateCommand}" ToolTip.Tip="Call for help: highlight on the ward overview">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource Icon.AlertCircle}" Width="14" Height="14" />
+              <TextBlock Text="Escalate" />
+            </StackPanel>
+          </Button>
+          <Button Classes="primary" Command="{Binding AcknowledgeCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{StaticResource Icon.Check}" Width="14" Height="14" Foreground="White" />
+              <TextBlock Text="Acknowledge" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
       </Grid>
     </Border>
 
     <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks -->
     <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*" RowDefinitions="Auto,16,*">
-      <!-- a) Vital Signs -->
-      <Border Classes="card">
+      <!-- a) Vital Signs: two columns of tiles (cardiovascular left, neuro and mobility right) -->
+      <Border Grid.ColumnSpan="3" Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,4" />
-          <Border Classes="row">
-            <Grid ColumnDefinitions="*,Auto">
-              <ContentControl Content="{Binding HeartRate}" ContentTemplate="{StaticResource VitalRowTemplate}" />
-              <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.HeartPulse}" /></Border>
-            </Grid>
-          </Border>
-          <Border Classes="row">
-            <Grid ColumnDefinitions="*,Auto">
-              <ContentControl Content="{Binding BloodPressure}" ContentTemplate="{StaticResource VitalRowTemplate}" />
-              <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Gauge}" /></Border>
-            </Grid>
-          </Border>
-          <Border Classes="row">
-            <Grid ColumnDefinitions="*,Auto">
-              <ContentControl Content="{Binding SpO2}" ContentTemplate="{StaticResource VitalRowTemplate}" />
-              <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
-            </Grid>
-          </Border>
+          <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,8,Auto,8,Auto">
+            <Border Grid.Row="0" Grid.Column="0" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding HeartRate}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.HeartPulse}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="2" Grid.Column="0" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding BloodPressure}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Gauge}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="4" Grid.Column="0" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding SpO2}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="0" Grid.Column="2" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding CerebralBloodFlow}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile green"><PathIcon Data="{StaticResource Icon.Trend}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="2" Grid.Column="2" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding Motion}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.User}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="4" Grid.Column="2" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding HandFunction}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Ruler}" /></Border>
+              </Grid>
+            </Border>
+          </Grid>
         </StackPanel>
       </Border>
 
-      <!-- b) Heart Rate Range -->
-      <Border Grid.Column="2" Classes="card">
+      <!-- b) Heart Rate Range (right column, above the timeline) -->
+      <Border Grid.Column="4" Classes="card">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="cardTitle" Text="Heart Rate Range" />
@@ -181,8 +228,8 @@
         </DockPanel>
       </Border>
 
-      <!-- d) Alarm Timeline (right column, full height) -->
-      <Border Grid.Column="4" Grid.RowSpan="3" Classes="card">
+      <!-- d) Alarm Timeline (right column, below the range card) -->
+      <Border Grid.Row="2" Grid.Column="4" Classes="card">
         <DockPanel>
           <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
             <TextBlock Classes="cardTitle" Text="Alarm Timeline" />
@@ -200,7 +247,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:AlarmItemViewModel">
                   <Border Classes="timeline" Classes.alarm="{Binding IsAlarmTone}" Classes.warning="{Binding IsWarningTone}"
-                          Classes.cleared="{Binding IsCleared}">
+                          Classes.cleared="{Binding IsCleared}" Classes.escalated="{Binding IsEscalated}">
                     <StackPanel Spacing="3">
                       <TextBlock Classes="small" Text="{Binding TimeRange}" />
                       <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding Reason}" ToolTip.Tip="{Binding Reason}" />
@@ -215,4 +262,10 @@
       </Border>
     </Grid>
   </Grid>
+
+  <!-- Confirmation dialog for the mode change -->
+  <Panel IsVisible="{Binding HasPending}">
+    <views:ConfirmDialog DataContext="{Binding Pending}" />
+  </Panel>
+  </Panel>
 </UserControl>

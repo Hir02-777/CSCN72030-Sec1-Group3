@@ -9,11 +9,35 @@ An **AlertManager** classifies them against alarm limits, the **MainDashboard** 
 **DatabaseLogger** writes every message to SQLite.
 
 ```
-CSV → HeartRateMonitor / BloodPressureMonitor / PulseOximeter
+data/devices.json → DeviceFactory → devices (each replays its CSV)
         → MessageBus → AlertManager  (publishes AlarmMessage back on the bus)
-                     → MainDashboard (tiles + alarm bar, publishes acknowledgements)
+                     → AlarmSystem   (acknowledge / silence / escalate)
+                     → MainDashboard (Overview tiles + alarm bar, Controls page; publishes ControlCommand and ModeChangeMessage)
                      → DatabaseLogger (SQLite: neuroguard.db)
 ```
+
+## Devices
+
+All devices are listed in [`data/devices.json`](data/devices.json) and created by the `DeviceFactory`.
+Types that are not merged yet are registered but skipped at start-up with a warning on the console.
+
+| Id | Type | Class | Data | Unit | Control (allowed values) | Status |
+|---|---|---|---|---|---|---|
+| HR-01 | HeartRate | `HeartRateMonitor` | `heart_rate.csv` | bpm | – | Sprint 1 |
+| BP-01 | BloodPressure | `BloodPressureMonitor` | `blood_pressure.csv` | mmHg | – | Sprint 1 |
+| OX-01 | SpO2 | `PulseOximeter` | `spo2.csv` | % | – | Sprint 1 |
+| CBF-01 | CerebralBloodFlow | `CerebralBloodFlowSensor` | `cerebral_blood_flow.csv` | index | – | Sprint 2 |
+| MOT-01 | Motion | `MotionSensor` | `motion.csv` (0 In bed, 1 Restless, 2 Bed exit) | state | – | Sprint 2 |
+| HFA-01 | HandFunction | `HandFunctionAssessor` | `hand_function.csv` | blocks/min | `TestScheduleMinutes` (60–480) | Sprint 2 |
+| BED-01 | SmartBed | `SmartBed` | `smart_bed.csv` | ° | `HeadAngleDegrees` (0–45) | Sprint 2 |
+| ALM-01 | AlarmSystem | `AlarmSystem` | – | – | `Acknowledge` / `Silence` (2 min) / `Escalate` | Sprint 2 |
+| TEMP-01 | Thermometer | – | – | – | – | Pending (Marcus, S2-02) |
+| LOC-01 | LocationTag | `LocationTag` | `location.csv` | min | - | Sprint 2 telemetry (S2-04) |
+| IV-01 | InfusionPump | `InfusionPump` | `infusion_pump.csv` | mL/h | `RateMlPerHour` (0-250, simulated range) | Sprint 2 (S2-04, S2-06) |
+| O2-01 | OxygenValve | – | – | – | placeholder card on Controls | Pending (teammate) |
+| LIGHT-01 | RoomLight | `RoomLight` | `room_light.csv` | % | `BrightnessPercent` (0-100) | Sprint 2 (S2-06) |
+
+Alarm limits for the vital signs are in `src/NeuroGuard.Monitoring/DraftLimits.cs` (draft values, team to confirm).
 
 ## Tech
 
@@ -33,7 +57,8 @@ dotnet test
 dotnet run --project src/NeuroGuard.App
 ```
 
-The app reads one line per second from each CSV in `data/` (copied next to the exe) and writes
+The app creates the devices listed in `data/devices.json`, reads one line per second from each CSV in `data/`
+(copied next to the exe) and writes
 `neuroguard.db` next to the exe (`src/NeuroGuard.App/bin/Debug/net8.0/`).
 See [docs/tests/sprint1-smoke-test.md](docs/tests/sprint1-smoke-test.md) for what to expect on screen.
 
@@ -64,13 +89,13 @@ In both cases `data/*.csv` ships next to the app and `neuroguard.db` is created 
 | Path | Contents |
 |---|---|
 | `src/NeuroGuard.Core` | `IMessage`, `IMessageBus` + `MessageBus`, message records and enums, `IDevice`, `IControllable`, `IClock` |
-| `src/NeuroGuard.Devices` | `SensorBase` (looped CSV replay) and the simulated monitors |
+| `src/NeuroGuard.Devices` | `SensorBase` (looped CSV replay), `ControllableSensor`, the simulated devices, `AlarmSystem` and `DeviceFactory` |
 | `src/NeuroGuard.Monitoring` | `AlarmLimits`, `DraftLimits` table, `AlertManager` |
 | `src/NeuroGuard.Data` | `DatabaseLogger` – the only class that touches SQLite |
-| `src/NeuroGuard.App` | Avalonia MainDashboard: `ViewModels/`, `Views/`, `Controls/` (RangeBar, TrendChart), `Styles/` (Theme tokens, icons, control styles) and the composition root (`App.axaml.cs`) |
+| `src/NeuroGuard.App` | Avalonia MainDashboard: `ViewModels/`, `Views/` (Overview, Controls, confirmation dialog), `Controls/` (RangeBar, TrendChart), `Styles/` (Theme tokens, icons, control styles) and the composition root (`App.axaml.cs`) |
 | `tests/NeuroGuard.Tests` | MSTest unit and integration tests |
-| `data/` | Simulated CSV data |
-| `docs/` | Sprint notes and test procedures |
+| `data/` | `devices.json` and the simulated CSV data |
+| `docs/` | Sprint notes, test procedures and UX trials |
 
 ## Workflow
 

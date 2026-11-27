@@ -14,6 +14,9 @@ public sealed record DeviceReading(
     DeviceStatus Status = DeviceStatus.Normal,
     double? SecondaryValue = null) : IMessage
 {
+    /// <summary>Optional descriptive telemetry, such as a location name or pump state.</summary>
+    public string? TextValue { get; init; }
+
     /// <inheritdoc />
     public string Source => DeviceId;
 
@@ -22,7 +25,7 @@ public sealed record DeviceReading(
         ? $"{Format(Value)}/{Format(second)}"
         : Format(Value);
 
-    private static string Format(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+    private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
 /// <summary>A nurse changing a device setting. Values are strings so any setting type fits.</summary>

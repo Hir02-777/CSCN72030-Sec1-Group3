@@ -123,6 +123,52 @@
     <Setter Property="Foreground" Value="White" />
   </Style>
 
+  <!-- Secondary (white, outlined) button, e.g. Cancel -->
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16,8" />
+  </Style>
+  <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.Hover}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+  </Style>
+
+  <!-- Confirmation dialog: scrim over the page, card centred -->
+  <Style Selector="Border.scrim">
+    <Setter Property="Background" Value="{StaticResource Brush.Scrim}" />
+  </Style>
+  <Style Selector="Border.dialog">
+    <Setter Property="Width" Value="400" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+  <Style Selector="TextBlock.change">
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- Inline error under a control (icon + words on a red tint) -->
+  <Style Selector="Border.inlineError">
+    <Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Tile}" />
+    <Setter Property="Padding" Value="10,8" />
+  </Style>
+  <Style Selector="Border.inlineError TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.inlineError PathIcon">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" />
+  </Style>
+
   <!-- Sidebar navigation -->
   <Style Selector="ListBox.nav">
     <Setter Property="Background" Value="Transparent" />
@@ -180,6 +226,38 @@
     <Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" />
   </Style>
 
+  <!-- Mode selector: the chip as a button. Critical = red, Acute = amber, Stable = green (the word is always shown). -->
+  <Style Selector="Button.chip">
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Pill}" />
+    <Setter Property="Padding" Value="12,5" />
+    <Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Alarm.Text}" />
+  </Style>
+  <Style Selector="Button.chip.acute">
+    <Setter Property="Background" Value="{StaticResource Brush.Warning.Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Warning.Text}" />
+  </Style>
+  <Style Selector="Button.chip.acute:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.Warning.Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Warning.Text}" />
+  </Style>
+  <Style Selector="Button.chip.stable">
+    <Setter Property="Background" Value="{StaticResource Brush.Normal.Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Normal.Text}" />
+  </Style>
+  <Style Selector="Button.chip.stable:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Brush.Normal.Tint}" />
+    <Setter Property="Foreground" Value="{StaticResource Brush.Normal.Text}" />
+  </Style>
+  <Style Selector="Button.chip PathIcon">
+    <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+  </Style>
+
   <!-- Alarm banner: red tint, red left border -->
   <Style Selector="Border.banner">
     <Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" />
@@ -202,6 +280,19 @@
   <Style Selector="Border.timeline.alarm"><Setter Property="BorderBrush" Value="{StaticResource Brush.Alarm}" /></Style>
   <Style Selector="Border.timeline.warning"><Setter Property="BorderBrush" Value="{StaticResource Brush.Warning}" /></Style>
   <Style Selector="Border.timeline.cleared"><Setter Property="BorderBrush" Value="{StaticResource Brush.Cleared}" /></Style>
+  <!-- Escalated: full red outline on the banner, tinted entry in the timeline -->
+  <Style Selector="Border.banner.escalated">
+    <Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Alarm}" />
+    <Setter Property="BorderThickness" Value="4,2,2,2" />
+  </Style>
+  <Style Selector="Border.timeline.escalated">
+    <Setter Property="Background" Value="{StaticResource Brush.Alarm.Tint}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Alarm}" />
+    <Setter Property="BorderThickness" Value="5,0,0,0" />
+    <Setter Property="CornerRadius" Value="0,6,6,0" />
+    <Setter Property="Padding" Value="12,4,8,4" />
+  </Style>
 
   <!-- Limit tiles on the Heart Rate Range card (pastel, like the reference's measurement tiles) -->
   <Style Selector="Border.limitTile">

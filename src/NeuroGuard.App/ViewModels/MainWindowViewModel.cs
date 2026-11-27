@@ -8,14 +8,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly object[] _pages;
 
-    /// <summary>Creates the shell. Only Overview is a real page in Sprint 1.</summary>
-    public MainWindowViewModel(OverviewViewModel overview, string nurseId)
+    /// <summary>Creates the shell. Overview and Controls are real pages; the others are placeholders.</summary>
+    public MainWindowViewModel(OverviewViewModel overview, ControlsViewModel controls, string nurseId)
     {
         _pages = new object[]
         {
             overview,
             new PlaceholderViewModel("Alarms"),
-            new PlaceholderViewModel("Controls"),
+            controls,
             new PlaceholderViewModel("Logs"),
             new PlaceholderViewModel("Settings"),
         };
