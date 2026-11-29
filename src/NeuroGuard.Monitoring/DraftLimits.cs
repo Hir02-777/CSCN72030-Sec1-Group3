@@ -33,6 +33,10 @@ public static class DraftLimits
             AlarmReason = "Bed 3: bed exit detected",
         };
 
+    /// <summary>Body temperature: alarm &lt; 35.0 or &gt; 39.0 °C; warn &lt; 36.0 or &gt; 38.0 °C. (draft – values from Marcus's S2-02 tests)</summary>
+    public static readonly AlarmLimits Temperature =
+        new("Temperature", "°C", WarnLow: 36.0, WarnHigh: 38.0, AlarmLow: 35.0, AlarmHigh: 39.0);
+
     /// <summary>Default table used by the AlertManager.</summary>
     public static readonly IReadOnlyDictionary<string, AlarmLimits> Table = new Dictionary<string, AlarmLimits>
     {
@@ -41,5 +45,6 @@ public static class DraftLimits
         ["SpO2"] = SpO2,
         ["CerebralBloodFlow"] = CerebralBloodFlow,
         ["Motion"] = Motion,
+        ["Thermometer"] = Temperature,
     };
 }

@@ -29,12 +29,12 @@ public sealed class DeviceFactory
         ["LocationTag"] = (c, csv, bus, clock, warn) => new LocationTag(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["RoomLight"] = (c, csv, bus, clock, warn) => new RoomLight(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
         ["AlarmSystem"] = (c, _, bus, clock, _) => new AlarmSystem(c.Id, c.PatientId, bus, clock),
+        ["Thermometer"] = (c, csv, bus, clock, warn) => new Thermometer(c.Id, c.PatientId, Required(c, csv), bus, clock, warn),
     };
 
     // TODO: move each type into Creators when its class is merged.
     private static readonly Dictionary<string, string> Pending = new()
     {
-        ["Thermometer"] = "Marcus, S2-02",
         ["OxygenValve"] = "teammate, Sprint 2",
     };
 

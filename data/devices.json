@@ -2,7 +2,7 @@
   { "id": "HR-01",    "type": "HeartRate",         "patientId": "P003", "csv": "heart_rate.csv" },
   { "id": "BP-01",    "type": "BloodPressure",     "patientId": "P003", "csv": "blood_pressure.csv" },
   { "id": "OX-01",    "type": "SpO2",              "patientId": "P003", "csv": "spo2.csv" },
-  { "id": "TEMP-01",  "type": "Thermometer",       "patientId": "P003", "csv": "temperature.csv" },
+  { "id": "TEMP-01",  "type": "Thermometer",       "patientId": "P003", "csv": "thermometer.csv" },
   { "id": "CBF-01",   "type": "CerebralBloodFlow", "patientId": "P003", "csv": "cerebral_blood_flow.csv" },
   { "id": "MOT-01",   "type": "Motion",            "patientId": "P003", "csv": "motion.csv" },
   { "id": "LOC-01",   "type": "LocationTag",       "patientId": "P003", "csv": "location.csv" },
