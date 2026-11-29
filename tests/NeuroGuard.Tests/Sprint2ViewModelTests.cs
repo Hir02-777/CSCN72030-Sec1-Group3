@@ -67,6 +67,24 @@ public class Sprint2ViewModelTests
         Assert.IsTrue(new[] { _controls.InfusionRate, _controls.OxygenFlow, _controls.RoomLights }.All(c => c.IsPlaceholder));
     }
 
+    [TestMethod]
+    public void OxygenCard_UsesTheValve_WhenItIsAttached()
+    {
+        using var valve = new OxygenValve("O2-01", "P003", new[] { "s,flow", "0,3" }, _bus, _clock);
+        valve.ReadNext();
+        using var controls = new ControlsViewModel(_bus, new IDevice[] { valve }, _clock, a => a(), "N001");
+        var card = controls.OxygenFlow;
+        Assert.IsFalse(card.IsPlaceholder);
+        Assert.AreEqual((OxygenValve.FlowSetting, 3.0), (card.Setting, card.AppliedValue));
+
+        _bus.Publish(new ControlCommand("O2-01", OxygenValve.FlowSetting, "3", "16", "N001", _clock.Now));
+        StringAssert.StartsWith(card.Error, "Command rejected – FlowLitresPerMinute must be 0–15 L/min");
+
+        _bus.Publish(new ControlCommand("O2-01", OxygenValve.FlowSetting, "3", "5", "N001", _clock.Now));
+        Assert.AreEqual(5.0, valve.FlowRate);
+        Assert.AreEqual(5.0, card.AppliedValue, "card follows the valve's reading");
+    }
+
     // ---- Controls: confirmation flow ----
 
     [TestMethod]

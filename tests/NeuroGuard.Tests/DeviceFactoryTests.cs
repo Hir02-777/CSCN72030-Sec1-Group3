@@ -49,8 +49,10 @@ public class DeviceFactoryTests
 
         Assert.AreEqual(13 - DeviceFactory.PendingTypes.Count, devices.Count);
         Assert.AreEqual(DeviceFactory.PendingTypes.Count, _warnings.Count);
-        StringAssert.Contains(_warnings.Single(w => w.Contains("TEMP-01")), "Thermometer");
-        StringAssert.Contains(_warnings.Single(w => w.Contains("TEMP-01")), "TODO Marcus, S2-02");
+        Assert.IsInstanceOfType<Thermometer>(devices.Single(d => d.Id == "TEMP-01"));
+        Assert.IsTrue(devices.Single(d => d.Id == "TEMP-01").ReadNext(), "TEMP-01 reads data/thermometer.csv");
+        Assert.IsInstanceOfType<OxygenValve>(devices.Single(d => d.Id == "O2-01"));
+        Assert.IsTrue(devices.Single(d => d.Id == "O2-01").ReadNext(), "O2-01 reads data/oxygen_valve.csv");
         Assert.IsTrue(devices.All(d => d.PatientId == "P003"));
         Assert.IsTrue(devices.Select(d => d.DeviceType).All(DeviceFactory.KnownTypes.Contains));
         foreach (var d in devices) (d as IDisposable)?.Dispose();

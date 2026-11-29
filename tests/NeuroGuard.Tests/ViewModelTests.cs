@@ -48,6 +48,34 @@ public class ViewModelTests
     // ---- Vital row status mapping ----
 
     [TestMethod]
+    public void ModeLimits_MatchDraftLimits()
+    {
+        CollectionAssert.AreEqual(new[]
+        {
+            new LimitRowViewModel("SpO2", "%", "< 94", "< 90"),
+            new LimitRowViewModel("Systolic BP", "mmHg", "< 100 / > 160", "< 90 / > 180"),
+            new LimitRowViewModel("Temperature", "°C", "< 36 / > 38", "< 35 / > 39"),
+            new LimitRowViewModel("Brain blood flow", "index", "< 0.85", "< 0.7"),
+        }, _overview.ModeLimits.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { DraftLimits.SpO2, DraftLimits.BloodPressure, DraftLimits.Temperature, DraftLimits.CerebralBloodFlow }
+                .Select(LimitRowViewModel.From).ToArray(),
+            _overview.ModeLimits.ToArray());
+    }
+
+    [TestMethod]
+    public void TemperatureRow_ShowsThermometerReadings()
+    {
+        var bus = new MessageBus();
+        var thermometer = new Thermometer("TEMP-01", "P003", new[] { "s,temp", "0,38.5" }, bus, _clock);
+        using var overview = new OverviewViewModel(bus, new IDevice[] { thermometer }, _clock, post: a => a(), nurseId: "N001");
+        var row = overview.Temperature!;
+        Assert.AreEqual(("Temperature", "°C", "--"), (row.Label, row.Unit, row.ValueText));
+        thermometer.ReadNext();
+        Assert.AreEqual("38.5", row.ValueText);
+    }
+
+    [TestMethod]
     public void VitalRow_StartsNormal_WithPlaceholderValue()
     {
         var hr = _overview.HeartRate!;

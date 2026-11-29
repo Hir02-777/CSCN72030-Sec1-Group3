@@ -40,6 +40,7 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
         var hand = list.FirstOrDefault(d => d.DeviceType == "HandFunction");
         var pump = list.FirstOrDefault(d => d.DeviceType == "InfusionPump");
         var light = list.FirstOrDefault(d => d.DeviceType == "RoomLight");
+        var valve = list.FirstOrDefault(d => d.DeviceType == "OxygenValve");
 
         SmartBed = new ControlCardViewModel("Smart Bed – head angle", "Head of bed elevation, 0–45°.",
             bed?.Id ?? "BED-01", Bed.HeadAngleSetting, "°", Bed.MinAngle, Bed.MaxAngle, 5,
@@ -49,14 +50,16 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
             Current(hand, HandFunctionAssessor.ScheduleSetting, HandFunctionAssessor.DefaultScheduleMinutes),
             riskyDelta: 120, useSlider: false, null, Request);
 
-        // Oxygen remains a placeholder until its device is merged.
+        // A card shows this note only when its device is missing from devices.json.
         const string notMerged = "Placeholder – the device is not merged yet; the command is only sent on the bus.";
         InfusionRate = new ControlCardViewModel("IV rate", "Requested infusion pump rate.", pump?.Id ?? InfusionPumpId,
             InfusionPump.RateSetting, "mL/h", InfusionPump.MinRate, InfusionPump.MaxRate, 5,
             Current(pump, InfusionPump.RateSetting, 50), riskyDelta: 0, useSlider: true,
             pump is null ? notMerged : null, Request);
-        OxygenFlow = new ControlCardViewModel("O2 flow", "Oxygen valve flow.", OxygenValveId, "FlowLitresPerMinute", "L/min",
-            0, 15, 0.5, 2, riskyDelta: 0, useSlider: true, notMerged, Request);
+        OxygenFlow = new ControlCardViewModel("O2 flow", "Oxygen valve flow, 0–15 L/min.", valve?.Id ?? OxygenValveId,
+            OxygenValve.FlowSetting, "L/min", OxygenValve.MinFlow, OxygenValve.MaxFlow, 0.5,
+            Current(valve, OxygenValve.FlowSetting, 2), riskyDelta: 0, useSlider: true,
+            valve is null ? notMerged : null, Request);
         RoomLights = new ControlCardViewModel("Room lights", "Room light brightness.", light?.Id ?? RoomLightId,
             RoomLight.BrightnessSetting, "%", RoomLight.MinBrightness, RoomLight.MaxBrightness, 10,
             Current(light, RoomLight.BrightnessSetting, 60), riskyDelta: double.PositiveInfinity, useSlider: true,
@@ -85,7 +88,7 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
     /// <summary>Requested IV rate; changes require confirmation.</summary>
     public ControlCardViewModel InfusionRate { get; }
 
-    /// <summary>O2 flow (placeholder).</summary>
+    /// <summary>Oxygen valve flow; changes require confirmation.</summary>
     public ControlCardViewModel OxygenFlow { get; }
 
     /// <summary>Room light brightness.</summary>
@@ -131,7 +134,8 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
     {
         var card = reading.DeviceId == SmartBed.DeviceId ? SmartBed
             : reading.DeviceId == RoomLights.DeviceId ? RoomLights
-            : reading.DeviceId == InfusionRate.DeviceId ? InfusionRate : null;
+            : reading.DeviceId == InfusionRate.DeviceId ? InfusionRate
+            : reading.DeviceId == OxygenFlow.DeviceId ? OxygenFlow : null;
         if (card is null) return;
         // A blocked/empty pump reports actual zero flow, not a change to the requested rate.
         if (card == InfusionRate && (reading.TextValue == "Blocked" || reading.SecondaryValue == 0)) return;

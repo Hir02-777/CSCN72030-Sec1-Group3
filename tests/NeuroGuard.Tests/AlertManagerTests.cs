@@ -21,6 +21,17 @@ public class AlertManagerTests
     [TestCleanup]
     public void Cleanup() => _manager.Dispose();
 
+    [DataTestMethod]
+    [DataRow(37.0, null, null)]
+    [DataRow(38.5, AlarmSeverity.Warning, "above 38")]
+    [DataRow(39.5, AlarmSeverity.Alarm, "above 39")]
+    public void Temperature_UsesDraftLimits(double celsius, AlarmSeverity? severity, string? limit)
+    {
+        _bus.Publish(new DeviceReading("TEMP-01", "Thermometer", "P003", T, celsius, "°C"));
+        Assert.AreEqual(severity, _alarms.SingleOrDefault()?.Severity);
+        Assert.AreEqual(limit, _alarms.SingleOrDefault()?.Limit);
+    }
+
     private void Hr(double bpm) => _bus.Publish(new DeviceReading("HR-01", "HeartRate", "P003", T, bpm, "bpm"));
 
     [DataTestMethod]

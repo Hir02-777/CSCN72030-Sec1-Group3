@@ -27,7 +27,7 @@ public sealed class Thermometer : SensorBase
     {
     }
 
-    public override string Name => "Thermometer";
+    public override string Name => "Temperature"; // tile label, like "Heart Rate"
 
     public override string DeviceType => "Thermometer";
 

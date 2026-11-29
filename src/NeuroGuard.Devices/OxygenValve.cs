@@ -1,89 +1,81 @@
-﻿
-using System;
+﻿using System.Globalization;
 using NeuroGuard.Core.Messaging;
+using NeuroGuard.Core.Time;
 
 namespace NeuroGuard.Devices;
 
-public sealed class OxygenValve : IDisposable
+/// <summary>
+/// Simulated oxygen valve. CSV columns: <c>seconds,flow_lpm</c> (the flow the valve reports on its own).
+/// Setting <see cref="FlowSetting"/> (0–15 L/min) changes the flow: the new value is published at once as a
+/// <see cref="DeviceReading"/>, and later readings report it instead of the CSV value.
+/// </summary>
+public sealed class OxygenValve : ControllableSensor
 {
-    private readonly IMessageBus _bus;
-    private readonly IDisposable _subscription;
+    /// <summary>Name of the flow setting (what the Controls page's O2 card sends).</summary>
+    public const string FlowSetting = "FlowLitresPerMinute";
+
+    /// <summary>Lowest allowed flow (closed).</summary>
+    public const double MinFlow = 0;
+
+    /// <summary>Highest allowed flow.</summary>
+    public const double MaxFlow = 15;
+
     private readonly object _gate = new();
+    private double? _setFlow;
+    private double _lastFlow;
 
-    private double _flowRate;
+    /// <summary>Creates a valve that replays <paramref name="csvLines"/>.</summary>
+    public OxygenValve(string id, string patientId, IEnumerable<string> csvLines, IMessageBus bus,
+        IClock? clock = null, Action<string>? onWarning = null)
+        : base(id, patientId, csvLines, bus, clock, onWarning) { }
 
-    public string Id { get; }
-    public string PatientId { get; }
+    /// <summary>Creates a valve that replays the CSV file at <paramref name="csvPath"/>.</summary>
+    public OxygenValve(string id, string patientId, string csvPath, IMessageBus bus,
+        IClock? clock = null, Action<string>? onWarning = null)
+        : base(id, patientId, csvPath, bus, clock, onWarning) { }
 
-    public string DeviceType => "OxygenValve";
-    public string Unit => "L/min";
+    /// <inheritdoc />
+    public override string Name => "Oxygen Valve";
 
+    /// <inheritdoc />
+    public override string DeviceType => "OxygenValve";
+
+    /// <inheritdoc />
+    public override string Unit => "L/min";
+
+    /// <summary>Current flow: the nurse's setting, else the last reported flow.</summary>
     public double FlowRate
     {
-        get
-        {
-            lock (_gate)
-                return _flowRate;
-        }
+        get { lock (_gate) return _setFlow ?? _lastFlow; }
     }
 
-    public OxygenValve(
-        string id,
-        string patientId,
-        IMessageBus bus,
-        double initialFlow = 0)
+    /// <inheritdoc />
+    public override IReadOnlyDictionary<string, string> GetSettings() =>
+        new Dictionary<string, string> { [FlowSetting] = FlowRate.ToString(CultureInfo.InvariantCulture) };
+
+    /// <inheritdoc />
+    protected override string? TryApply(ControlCommand command)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(patientId);
-        ArgumentNullException.ThrowIfNull(bus);
+        if (!double.TryParse(command.NewValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var flow)
+            || !IsValid(flow))
+            return $"{FlowSetting} must be {MinFlow}–{MaxFlow} L/min (got \"{command.NewValue}\")";
 
-        if (!IsValid(initialFlow))
-            throw new ArgumentOutOfRangeException(nameof(initialFlow));
-
-        Id = id;
-        PatientId = patientId;
-        _bus = bus;
-        _flowRate = initialFlow;
-
-        _subscription = bus.Subscribe<ControlCommand>(OnCommand);
+        lock (_gate) _setFlow = flow;
+        Bus.Publish(new DeviceReading(Id, DeviceType, PatientId, Clock.Now, flow, Unit));
+        return null;
     }
 
-    private void OnCommand(ControlCommand command)
+    /// <inheritdoc />
+    protected override (double Value, double? SecondaryValue) Parse(string[] fields)
     {
-        if (command.DeviceId != Id ||
-            command.Setting != "FlowRate")
-            return;
-
-        if (!double.TryParse(
-            command.NewValue,
-            System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture,
-            out double requested))
-            return;
-
-        if (!IsValid(requested))
-            return;
-
+        var reported = Field(fields, 1);
+        if (!IsValid(reported)) throw new FormatException($"flow must be {MinFlow}–{MaxFlow} L/min");
         lock (_gate)
         {
-            _flowRate = requested;
+            _lastFlow = reported;
+            return (_setFlow ?? reported, null);
         }
-
-        _bus.Publish(new DeviceReading(
-            Id,
-            DeviceType,
-            PatientId,
-            command.Timestamp,
-            requested,
-            Unit,
-            DeviceStatus.Normal));
     }
 
-    private static bool IsValid(double value) =>
-        double.IsFinite(value) && value >= 0 && value <= 15;
-
-    public void Dispose()
-    {
-        _subscription.Dispose();
-    }
+    private static bool IsValid(double flow) => double.IsFinite(flow) && flow >= MinFlow && flow <= MaxFlow;
 }
