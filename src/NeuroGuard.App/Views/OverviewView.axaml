@@ -151,57 +151,112 @@
         </StackPanel>
       </Border>
 
-      <!-- b) Heart Rate Range (right column, above the timeline) -->
-      <Border Grid.Column="4" Classes="card">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="cardTitle" Text="Heart Rate Range" />
-            <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
-                       Text="{Binding Mode, StringFormat='{}{0} mode'}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,12,*">
-            <Border Classes="limitTile warning">
-              <StackPanel Spacing="4">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Data="{StaticResource Icon.Alert}" />
-                  <TextBlock Classes="caption" Text="Warn" VerticalAlignment="Center" />
+      <!-- b) Right column, top: Heart Rate Range, then the mode's other limits filling down to the vitals card's height -->
+      <Grid Grid.Column="4" RowDefinitions="Auto,16,*">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="cardTitle" Text="Heart Rate Range" />
+              <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
+                         Text="{Binding Mode, StringFormat='{}{0} mode'}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,12,*">
+              <Border Classes="limitTile warning">
+                <StackPanel Spacing="4">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource Icon.Alert}" />
+                    <TextBlock Classes="caption" Text="Warn" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding WarnRangeText}" />
+                  <TextBlock Classes="unit" Text="bpm" />
                 </StackPanel>
-                <TextBlock Text="{Binding WarnRangeText}" />
-                <TextBlock Classes="unit" Text="bpm" />
-              </StackPanel>
-            </Border>
-            <Border Grid.Column="2" Classes="limitTile alarm">
-              <StackPanel Spacing="4">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Data="{StaticResource Icon.AlertCircle}" />
-                  <TextBlock Classes="caption" Text="Alarm" VerticalAlignment="Center" />
+              </Border>
+              <Border Grid.Column="2" Classes="limitTile alarm">
+                <StackPanel Spacing="4">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource Icon.AlertCircle}" />
+                    <TextBlock Classes="caption" Text="Alarm" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding AlarmRangeText}" />
+                  <TextBlock Classes="unit" Text="bpm" />
                 </StackPanel>
-                <TextBlock Text="{Binding AlarmRangeText}" />
-                <TextBlock Classes="unit" Text="bpm" />
+              </Border>
+            </Grid>
+            <TextBlock Classes="secondary" Text="Heart rate now" />
+            <Grid ColumnDefinitions="Auto,*">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <TextBlock Classes="value" Text="{Binding HeartRateValueText}" />
+                <TextBlock Classes="unit" Text="bpm" VerticalAlignment="Bottom" Margin="0,0,0,6" />
               </StackPanel>
-            </Border>
-          </Grid>
-          <TextBlock Classes="secondary" Text="Heart rate now" />
-          <Grid ColumnDefinitions="Auto,*">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <TextBlock Classes="value" Text="{Binding HeartRateValueText}" />
-              <TextBlock Classes="unit" Text="bpm" VerticalAlignment="Bottom" Margin="0,0,0,6" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Classes="rangeStatus" Classes.warning="{Binding HeartRateIsWarning}"
-                        Classes.alarm="{Binding HeartRateIsAlarm}">
-              <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding HeartRateIsNormal}" />
-              <PathIcon Data="{StaticResource Icon.Alert}" IsVisible="{Binding HeartRateIsWarning}" />
-              <PathIcon Data="{StaticResource Icon.AlertCircle}" IsVisible="{Binding HeartRateIsAlarm}" />
-              <TextBlock Text="{Binding HeartRateRangeText}" />
-            </StackPanel>
-          </Grid>
-          <c:RangeBar Minimum="30" Maximum="160" Value="{Binding HeartRateValue}"
-                      AlarmLow="{Binding HeartRateLimits.AlarmLow}" WarnLow="{Binding HeartRateLimits.WarnLow}"
-                      WarnHigh="{Binding HeartRateLimits.WarnHigh}" AlarmHigh="{Binding HeartRateLimits.AlarmHigh}"
-                      NormalColor="{StaticResource Color.Normal}" WarningColor="{StaticResource Color.Warning}"
-                      AlarmColor="{StaticResource Color.Alarm}" TickBrush="{StaticResource Brush.TextSecondary}" />
-        </StackPanel>
-      </Border>
+              <StackPanel Grid.Column="1" Classes="rangeStatus" Classes.warning="{Binding HeartRateIsWarning}"
+                          Classes.alarm="{Binding HeartRateIsAlarm}">
+                <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding HeartRateIsNormal}" />
+                <PathIcon Data="{StaticResource Icon.Alert}" IsVisible="{Binding HeartRateIsWarning}" />
+                <PathIcon Data="{StaticResource Icon.AlertCircle}" IsVisible="{Binding HeartRateIsAlarm}" />
+                <TextBlock Text="{Binding HeartRateRangeText}" />
+              </StackPanel>
+            </Grid>
+            <c:RangeBar Minimum="30" Maximum="160" Value="{Binding HeartRateValue}"
+                        AlarmLow="{Binding HeartRateLimits.AlarmLow}" WarnLow="{Binding HeartRateLimits.WarnLow}"
+                        WarnHigh="{Binding HeartRateLimits.WarnHigh}" AlarmHigh="{Binding HeartRateLimits.AlarmHigh}"
+                        NormalColor="{StaticResource Color.Normal}" WarningColor="{StaticResource Color.Warning}"
+                        AlarmColor="{StaticResource Color.Alarm}" TickBrush="{StaticResource Brush.TextSecondary}" />
+          </StackPanel>
+        </Border>
+
+        <!-- b2) Limits in this mode (read-only; values come from OverviewViewModel.ModeLimits) -->
+        <Border Grid.Row="2" Classes="card">
+          <StackPanel Spacing="12" Grid.IsSharedSizeScope="True">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="cardTitle" Text="Limits in this mode" />
+              <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
+                         Text="{Binding Mode, StringFormat='{}{0} mode'}" />
+            </Grid>
+            <Grid Margin="12,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Warn" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Alarm" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Classes="caption" Text="Vital" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <PathIcon Data="{StaticResource Icon.Alert}" Width="12" Height="12" Foreground="{StaticResource Brush.Warning.Text}" />
+                <TextBlock Classes="caption" Text="Warn" Foreground="{StaticResource Brush.Warning.Text}" />
+              </StackPanel>
+              <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                <PathIcon Data="{StaticResource Icon.AlertCircle}" Width="12" Height="12" Foreground="{StaticResource Brush.Alarm.Text}" />
+                <TextBlock Classes="caption" Text="Alarm" Foreground="{StaticResource Brush.Alarm.Text}" />
+              </StackPanel>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding ModeLimits}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:LimitRowViewModel">
+                  <Border Classes="row">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Warn" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="Alarm" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Classes="secondary" Text="{Binding Name}" VerticalAlignment="Center" />
+                        <TextBlock Classes="caption" Text="{Binding Unit}" VerticalAlignment="Center" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding WarnText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Warning.Text}" />
+                      <TextBlock Grid.Column="3" Text="{Binding AlarmText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Alarm.Text}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
 
       <!-- c) Trend (wide, bottom-left) -->
       <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="card">

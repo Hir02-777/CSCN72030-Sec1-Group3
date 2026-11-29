@@ -49,6 +49,9 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         BloodPressure = Row("BloodPressure");
         SpO2 = Row("SpO2");
         Temperature = Row("Thermometer");
+        // shortcut: reads the draft table; once modes swap AlertManager.Limits (PR #8), rebuild these rows from the mode's table.
+        ModeLimits = new[] { "SpO2", "BloodPressure", "Thermometer", "CerebralBloodFlow" }
+            .Select(type => LimitRowViewModel.From(DraftLimits.Table[type])).ToArray();
         CerebralBloodFlow = Row("CerebralBloodFlow");
         Motion = Row("Motion");
         HandFunction = Row("HandFunction");
@@ -100,6 +103,9 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
     /// <summary>SpO2 row, if attached.</summary>
     public VitalRowViewModel? SpO2 { get; }
+
+    /// <summary>Read-only limits per vital for the "Limits in this mode" card.</summary>
+    public IReadOnlyList<LimitRowViewModel> ModeLimits { get; }
 
     /// <summary>Body temperature row, if a thermometer is attached.</summary>
     public VitalRowViewModel? Temperature { get; }
