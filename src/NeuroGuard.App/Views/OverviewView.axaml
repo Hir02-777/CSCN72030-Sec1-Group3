@@ -29,8 +29,6 @@
   </UserControl.Resources>
 
   <Panel>
-  <!-- Scrolls on small windows instead of squeezing the cards -->
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
   <Grid Margin="{StaticResource Padding.Page}" RowDefinitions="Auto,Auto,*">
     <!-- Header: title + subtitle, mode chip + clock -->
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
@@ -100,12 +98,14 @@
       </Grid>
     </Border>
 
-    <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks. The bottom row keeps room for the trend chart. -->
+    <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks. The top row sizes to its content; the bottom row
+         (Trend + Alarm Timeline) takes the rest of the window. No page ScrollViewer: it would give this row infinite
+         height, so the chart would stretch and the timeline would stop scrolling inside its card. -->
     <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="16" />
-        <RowDefinition Height="*" MinHeight="240" />
+        <RowDefinition Height="*" MinHeight="190" />
       </Grid.RowDefinitions>
       <!-- a) Vital Signs: two columns of tiles (vitals left, neuro and mobility right); Temperature spans the last row -->
       <Border Grid.ColumnSpan="3" Classes="card">
@@ -290,7 +290,7 @@
               </StackPanel>
             </StackPanel>
           </Grid>
-          <c:TrendChart MinHeight="160" Minimum="0" Maximum="200" Capacity="60"
+          <c:TrendChart MinHeight="110" Minimum="0" Maximum="200" Capacity="60"
                         HeartRate="{Binding HeartRateTrend}" Systolic="{Binding SystolicTrend}" SpO2="{Binding SpO2Trend}"
                         HeartRateBrush="{StaticResource Brush.Tile.RedIcon}" SystolicBrush="{StaticResource Brush.Tile.YellowIcon}"
                         SpO2Brush="{StaticResource Brush.Tile.BlueIcon}" GridBrush="{StaticResource Brush.Grid}"
@@ -332,7 +332,6 @@
       </Border>
     </Grid>
   </Grid>
-  </ScrollViewer>
 
   <!-- Confirmation dialog for the mode change -->
   <Panel IsVisible="{Binding HasPending}">
