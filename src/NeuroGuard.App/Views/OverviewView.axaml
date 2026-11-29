@@ -105,13 +105,15 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="16" />
-        <RowDefinition Height="*" MinHeight="320" />
+        <RowDefinition Height="*" MinHeight="240" />
       </Grid.RowDefinitions>
       <!-- a) Vital Signs: two columns of tiles (vitals left, neuro and mobility right); Temperature spans the last row -->
       <Border Grid.ColumnSpan="3" Classes="card">
-        <StackPanel Spacing="8">
-          <TextBlock Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,4" />
-          <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,8,Auto,8,Auto,8,Auto">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,12" />
+          <Grid ColumnDefinitions="*,12,*" RowDefinitions="*,8,*,8,*,8,*">
+            <!-- Tiles stretch to share the card's height; their content stays at the top -->
+            <Grid.Styles><Style Selector="Border.row > Grid"><Setter Property="VerticalAlignment" Value="Top" /></Style></Grid.Styles>
             <Border Grid.Row="0" Grid.Column="0" Classes="row">
               <Grid ColumnDefinitions="*,Auto">
                 <ContentControl Content="{Binding HeartRate}" ContentTemplate="{StaticResource VitalRowTemplate}" />
@@ -155,13 +157,13 @@
               </Grid>
             </Border>
           </Grid>
-        </StackPanel>
+        </DockPanel>
       </Border>
 
       <!-- b) Right column, top: Heart Rate Range, then the mode's other limits filling down to the vitals card's height -->
-      <Grid Grid.Column="4" RowDefinitions="Auto,16,*">
+      <Grid Grid.Column="4" RowDefinitions="Auto,8,*">
         <Border Classes="card">
-          <StackPanel Spacing="12">
+          <StackPanel Spacing="8">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="cardTitle" Text="Heart Rate Range" />
               <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
@@ -212,8 +214,8 @@
         </Border>
 
         <!-- b2) Limits in this mode (read-only; values come from OverviewViewModel.ModeLimits) -->
-        <Border Grid.Row="2" Classes="card">
-          <StackPanel Spacing="12" Grid.IsSharedSizeScope="True">
+        <Border Grid.Row="2" Classes="card" Padding="12">
+          <StackPanel Spacing="4" Grid.IsSharedSizeScope="True">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="cardTitle" Text="Limits in this mode" />
               <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
@@ -238,11 +240,11 @@
             </Grid>
             <ItemsControl ItemsSource="{Binding ModeLimits}">
               <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:LimitRowViewModel">
-                  <Border Classes="row">
+                  <Border Classes="row" Padding="12,2">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
