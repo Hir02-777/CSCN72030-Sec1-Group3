@@ -29,6 +29,8 @@
   </UserControl.Resources>
 
   <Panel>
+  <!-- Scrolls on small windows instead of squeezing the cards -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
   <Grid Margin="{StaticResource Padding.Page}" RowDefinitions="Auto,Auto,*">
     <!-- Header: title + subtitle, mode chip + clock -->
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
@@ -98,9 +100,14 @@
       </Grid>
     </Border>
 
-    <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks -->
-    <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*" RowDefinitions="Auto,16,*">
-      <!-- a) Vital Signs: two columns of tiles (vitals left, neuro and mobility right) -->
+    <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks. The bottom row keeps room for the trend chart. -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="16" />
+        <RowDefinition Height="*" MinHeight="320" />
+      </Grid.RowDefinitions>
+      <!-- a) Vital Signs: two columns of tiles (vitals left, neuro and mobility right); Temperature spans the last row -->
       <Border Grid.ColumnSpan="3" Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,4" />
@@ -123,7 +130,7 @@
                 <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
               </Grid>
             </Border>
-            <Border Grid.Row="6" Grid.Column="0" Classes="row">
+            <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Classes="row">
               <Grid ColumnDefinitions="*,Auto">
                 <ContentControl Content="{Binding Temperature}" ContentTemplate="{StaticResource VitalRowTemplate}" />
                 <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.Thermometer}" /></Border>
@@ -323,6 +330,7 @@
       </Border>
     </Grid>
   </Grid>
+  </ScrollViewer>
 
   <!-- Confirmation dialog for the mode change -->
   <Panel IsVisible="{Binding HasPending}">
