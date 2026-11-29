@@ -48,6 +48,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         HeartRate = Row("HeartRate");
         BloodPressure = Row("BloodPressure");
         SpO2 = Row("SpO2");
+        Temperature = Row("Thermometer");
         CerebralBloodFlow = Row("CerebralBloodFlow");
         Motion = Row("Motion");
         HandFunction = Row("HandFunction");
@@ -99,6 +100,9 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
     /// <summary>SpO2 row, if attached.</summary>
     public VitalRowViewModel? SpO2 { get; }
+
+    /// <summary>Body temperature row, if a thermometer is attached.</summary>
+    public VitalRowViewModel? Temperature { get; }
 
     /// <summary>Brain blood flow (bioimpedance index) row, if attached.</summary>
     public VitalRowViewModel? CerebralBloodFlow { get; }

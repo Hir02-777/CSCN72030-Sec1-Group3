@@ -100,11 +100,11 @@
 
     <!-- Cards: 3 columns, 2 rows; gaps are the 16 px spacer tracks -->
     <Grid Grid.Row="2" ColumnDefinitions="*,16,*,16,1.15*" RowDefinitions="Auto,16,*">
-      <!-- a) Vital Signs: two columns of tiles (cardiovascular left, neuro and mobility right) -->
+      <!-- a) Vital Signs: two columns of tiles (vitals left, neuro and mobility right) -->
       <Border Grid.ColumnSpan="3" Classes="card">
         <StackPanel Spacing="8">
           <TextBlock Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,4" />
-          <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,8,Auto,8,Auto">
+          <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,8,Auto,8,Auto,8,Auto">
             <Border Grid.Row="0" Grid.Column="0" Classes="row">
               <Grid ColumnDefinitions="*,Auto">
                 <ContentControl Content="{Binding HeartRate}" ContentTemplate="{StaticResource VitalRowTemplate}" />
@@ -121,6 +121,12 @@
               <Grid ColumnDefinitions="*,Auto">
                 <ContentControl Content="{Binding SpO2}" ContentTemplate="{StaticResource VitalRowTemplate}" />
                 <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
+              </Grid>
+            </Border>
+            <Border Grid.Row="6" Grid.Column="0" Classes="row">
+              <Grid ColumnDefinitions="*,Auto">
+                <ContentControl Content="{Binding Temperature}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.Thermometer}" /></Border>
               </Grid>
             </Border>
             <Border Grid.Row="0" Grid.Column="2" Classes="row">

@@ -48,6 +48,18 @@ public class ViewModelTests
     // ---- Vital row status mapping ----
 
     [TestMethod]
+    public void TemperatureRow_ShowsThermometerReadings()
+    {
+        var bus = new MessageBus();
+        var thermometer = new Thermometer("TEMP-01", "P003", new[] { "s,temp", "0,38.5" }, bus, _clock);
+        using var overview = new OverviewViewModel(bus, new IDevice[] { thermometer }, _clock, post: a => a(), nurseId: "N001");
+        var row = overview.Temperature!;
+        Assert.AreEqual(("Temperature", "°C", "--"), (row.Label, row.Unit, row.ValueText));
+        thermometer.ReadNext();
+        Assert.AreEqual("38.5", row.ValueText);
+    }
+
+    [TestMethod]
     public void VitalRow_StartsNormal_WithPlaceholderValue()
     {
         var hr = _overview.HeartRate!;
