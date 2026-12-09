@@ -99,7 +99,7 @@
                     </Border>
                     <StackPanel Grid.Column="8" VerticalAlignment="Center">
                       <TextBlock Text="{Binding StateName}" />
-                      <TextBlock Classes="caption" Text="earlier session" IsVisible="{Binding FromEarlierSession}" />
+                      <TextBlock Classes="caption" Text="{Binding StateCaption}" IsVisible="{Binding StateCaption, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     </StackPanel>
                     <TextBlock Grid.Column="10" Text="{Binding NurseText}" />
                     <TextBlock Grid.Column="12" Text="{Binding ClearedText}" />

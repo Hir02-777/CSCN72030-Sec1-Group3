@@ -171,7 +171,8 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     public bool HasNoAlarms => Alarms.Count == 0;
 
     /// <summary>
-    /// Alarm shown in the banner: escalated first, then active, then silenced; within those the most severe, then newest.
+    /// Alarm shown in the banner: escalated first, then active, then silenced, then resolved-not-acknowledged;
+    /// within those the most severe, then newest.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBanner), nameof(BannerIsWarning))]
@@ -222,6 +223,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
         BannerAlarm = Alarms.Where(a => a.NeedsAction)
             .OrderByDescending(a => a.IsEscalated)
+            .ThenBy(a => a.IsResolved) // a condition still going on comes before one that already ended
             .ThenBy(a => a.IsSilenced)
             .ThenByDescending(a => a.Severity)
             .ThenByDescending(a => a.Started)

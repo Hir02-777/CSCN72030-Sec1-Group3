@@ -6,7 +6,9 @@ namespace NeuroGuard.Monitoring;
 /// <summary>
 /// Classifies every <see cref="DeviceReading"/> on the bus against an alarm limits table and publishes
 /// <see cref="AlarmMessage"/>s: Active when a limit is first crossed (no duplicates while it stays crossed),
-/// Cleared when the value returns to normal. Acknowledgements from the MainDashboard are recorded.
+/// Cleared when the value returns to normal. An ALARM-severity alarm that ends before it was acknowledged is latched
+/// instead: published as <see cref="AlarmState.ResolvedNotAcknowledged"/> so a nurse still sees it, and the AlarmSystem
+/// clears it when it is acknowledged. Acknowledgements from the MainDashboard are recorded.
 /// </summary>
 public sealed class AlertManager : IDisposable
 {
@@ -44,7 +46,7 @@ public sealed class AlertManager : IDisposable
         set => Volatile.Write(ref _limits, value ?? throw new ArgumentNullException(nameof(value)));
     }
 
-    /// <summary>Snapshot of alarms that are Active or Acknowledged (not yet cleared).</summary>
+    /// <summary>Snapshot of alarms whose limit is still crossed, Active or Acknowledged (latched alarms are followed by the AlarmSystem).</summary>
     public IReadOnlyList<AlarmMessage> CurrentAlarms
     {
         get { lock (_gate) return _current.Values.ToList(); }
@@ -66,10 +68,12 @@ public sealed class AlertManager : IDisposable
             if (existing is not null)
             {
                 // Back to normal, or a different limit crossed (e.g. warning → alarm): close the old one.
+                // An unacknowledged ALARM latches until a nurse acknowledges it; warnings and acknowledged alarms clear.
                 var phrase = status == DeviceStatus.Normal ? "back to normal" : $"now {limit}";
+                var latch = existing.Severity == AlarmSeverity.Alarm && existing.State != AlarmState.Acknowledged;
                 toPublish.Add(existing with
                 {
-                    State = AlarmState.Cleared,
+                    State = latch ? AlarmState.ResolvedNotAcknowledged : AlarmState.Cleared,
                     Value = reading.Value,
                     Timestamp = reading.Timestamp,
                     Reason = Describe(limits, reading, phrase),
