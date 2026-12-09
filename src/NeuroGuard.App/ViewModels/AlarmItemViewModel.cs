@@ -33,8 +33,25 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StateText), nameof(TimeRange), nameof(IsActive), nameof(IsCleared),
         nameof(IsAlarmTone), nameof(IsWarningTone), nameof(NeedsAction), nameof(IsSilenced), nameof(IsEscalated),
-        nameof(CanSilence), nameof(CanEscalate))]
+        nameof(CanSilence), nameof(CanEscalate), nameof(StateName), nameof(IsOpen), nameof(ShowSilence),
+        nameof(ShowEscalate), nameof(ShowAcknowledge))]
     private AlarmState _state;
+
+    /// <summary>Device that raised the alarm.</summary>
+    public string DeviceId => Raised.DeviceId;
+
+    /// <summary>Nurse of the latest action (acknowledge, silence or escalate), or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NurseText))]
+    private string? _lastNurse;
+
+    /// <summary>
+    /// True for an alarm loaded from the database that was still open when an earlier session ended. The AlarmSystem
+    /// no longer tracks it, so it offers no actions and does not count as open.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateName), nameof(IsOpen), nameof(ShowSilence), nameof(ShowEscalate), nameof(ShowAcknowledge))]
+    private bool _fromEarlierSession;
 
     /// <summary>Nurse who last silenced or escalated the alarm, if any.</summary>
     [ObservableProperty]
@@ -43,7 +60,7 @@ public sealed partial class AlarmItemViewModel : ObservableObject
 
     /// <summary>When the alarm cleared, if it has.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TimeRange))]
+    [NotifyPropertyChangedFor(nameof(TimeRange), nameof(ClearedText))]
     private DateTime? _ended;
 
     /// <summary>Nurse who acknowledged the alarm, if any.</summary>
@@ -97,6 +114,43 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     /// <summary>Amber bar: a warning that has not cleared.</summary>
     public bool IsWarningTone => !IsCleared && Severity == AlarmSeverity.Warning;
 
+    /// <summary>Severity pill colour: alarm (kept after the alarm clears).</summary>
+    public bool IsAlarmSeverity => Severity == AlarmSeverity.Alarm;
+
+    /// <summary>Severity pill colour: warning (kept after the alarm clears).</summary>
+    public bool IsWarningSeverity => Severity == AlarmSeverity.Warning;
+
+    /// <summary>Raised time with date, for the Alarms table, e.g. "9 Dec 14:03:22".</summary>
+    public string RaisedText => Dated(Started);
+
+    /// <summary>Cleared time with date, or "–" while open.</summary>
+    public string ClearedText => Ended is { } end ? Dated(end) : "–";
+
+    /// <summary>Nurse of the latest action, or "–".</summary>
+    public string NurseText => LastNurse ?? "–";
+
+    /// <summary>Plain state word for the Alarms table.</summary>
+    public string StateName => FromEarlierSession ? $"{State} (earlier session)" : State.ToString();
+
+    /// <summary>Not cleared yet and still tracked by the AlarmSystem.</summary>
+    public bool IsOpen => !IsCleared && !FromEarlierSession;
+
+    /// <summary>Row action visible: Silence 2 min.</summary>
+    public bool ShowSilence => CanSilence && !FromEarlierSession;
+
+    /// <summary>Row action visible: Escalate.</summary>
+    public bool ShowEscalate => CanEscalate && !FromEarlierSession;
+
+    /// <summary>Row action visible: Acknowledge.</summary>
+    public bool ShowAcknowledge => NeedsAction && !FromEarlierSession;
+
+    /// <summary>
+    /// The command that asks the AlarmSystem to apply <paramref name="action"/> to this alarm
+    /// (Setting = action, OldValue = current state, NewValue = alarm id). Used by the banner and the Alarms page.
+    /// </summary>
+    public ControlCommand ActionCommand(string alarmSystemId, string action, string nurseId, DateTime now) =>
+        new(alarmSystemId, action, State.ToString(), AlarmId.ToString(), nurseId, now);
+
     /// <summary>Applies a later message about this alarm (Acknowledged, Silenced, Escalated, Active again or Cleared).</summary>
     public void Apply(AlarmMessage message)
     {
@@ -108,11 +162,13 @@ public sealed partial class AlarmItemViewModel : ObservableObject
         }
         if (State == AlarmState.Cleared) return; // a cleared alarm stays cleared
 
-        if (message.State == AlarmState.Acknowledged) AcknowledgedBy = message.NurseId;
-        else if (message.State is AlarmState.Silenced or AlarmState.Escalated) ActionBy = message.NurseId;
+        if (message.State == AlarmState.Acknowledged) LastNurse = AcknowledgedBy = message.NurseId;
+        else if (message.State is AlarmState.Silenced or AlarmState.Escalated) LastNurse = ActionBy = message.NurseId;
         else if (State != AlarmState.Silenced) return; // Active again only ends a silence
         State = message.State;
     }
 
     private static string Time(DateTime t) => t.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+
+    private static string Dated(DateTime t) => t.ToString("d MMM HH:mm:ss", CultureInfo.InvariantCulture);
 }

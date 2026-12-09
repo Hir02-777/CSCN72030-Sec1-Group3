@@ -252,8 +252,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     private void SendAlarmAction(string action)
     {
         if (BannerAlarm is not { } shown) return;
-        _bus.Publish(new ControlCommand(_alarmSystemId, action, shown.State.ToString(), shown.AlarmId.ToString(),
-            _nurseId, _clock.Now));
+        _bus.Publish(shown.ActionCommand(_alarmSystemId, action, _nurseId, _clock.Now));
     }
 
     /// <summary>Opens the confirmation dialog for switching to <paramref name="mode"/>.</summary>
