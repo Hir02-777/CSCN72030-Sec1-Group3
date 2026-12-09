@@ -58,20 +58,26 @@ public sealed class DeviceFactory
     /// <summary>Types registered but not built yet (skipped at runtime).</summary>
     public static IReadOnlyCollection<string> PendingTypes => Pending.Keys;
 
-    /// <summary>Reads <paramref name="configPath"/> and creates every device it lists, skipping pending types.</summary>
-    /// <exception cref="InvalidDataException">The file is malformed, an entry is incomplete, an id repeats or a type is unknown.</exception>
-    public IReadOnlyList<IDevice> CreateAll(string configPath)
+    /// <summary>Reads the entries of <paramref name="configPath"/> without creating any device.</summary>
+    /// <exception cref="InvalidDataException">The file is not a JSON list of devices.</exception>
+    public static IReadOnlyList<DeviceConfig> ReadConfig(string configPath)
     {
-        DeviceConfig[] configs;
         try
         {
-            configs = JsonSerializer.Deserialize<DeviceConfig[]>(File.ReadAllText(configPath), Json)
+            return JsonSerializer.Deserialize<DeviceConfig[]>(File.ReadAllText(configPath), Json)
                 ?? throw new InvalidDataException($"{configPath}: expected a list of devices.");
         }
         catch (JsonException ex)
         {
             throw new InvalidDataException($"{configPath}: not valid device JSON ({ex.Message})", ex);
         }
+    }
+
+    /// <summary>Reads <paramref name="configPath"/> and creates every device it lists, skipping pending types.</summary>
+    /// <exception cref="InvalidDataException">The file is malformed, an entry is incomplete, an id repeats or a type is unknown.</exception>
+    public IReadOnlyList<IDevice> CreateAll(string configPath)
+    {
+        var configs = ReadConfig(configPath);
 
         var dir = Path.GetDirectoryName(Path.GetFullPath(configPath))!;
         var devices = new List<IDevice>();

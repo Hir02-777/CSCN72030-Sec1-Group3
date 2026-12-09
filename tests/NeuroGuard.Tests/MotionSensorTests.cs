@@ -69,7 +69,7 @@ public class MotionSensorTests
         Assert.AreEqual("Bed 3: bed exit detected", raised.Reason);
 
         motion.ReadNext();
-        Assert.AreEqual(AlarmState.Cleared, _alarms.Last().State);
+        Assert.AreEqual(AlarmState.ResolvedNotAcknowledged, _alarms.Last().State, "unacknowledged bed exit stays latched");
         Assert.AreEqual(raised.AlarmId, _alarms.Last().AlarmId);
     }
 

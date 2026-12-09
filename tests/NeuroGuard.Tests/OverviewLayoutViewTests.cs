@@ -39,11 +39,16 @@ public class OverviewLayoutViewTests
             var clock = new FixedClock(new DateTime(2026, 11, 20, 9, 0, 0));
             var devices = new DeviceFactory(bus, clock).CreateAll(Path.Combine(AppContext.BaseDirectory, "data", "devices.json"));
             using var overview = new OverviewViewModel(bus, devices, clock, a => a(), "N001");
+            using var alarmsPage = new AlarmsViewModel(bus, devices, clock, a => a(), "N001");
             using var controls = new ControlsViewModel(bus, devices, clock, a => a(), "N001");
+            using var logs = new LogsViewModel(bus, devices, a => a());
+            using var settings = new SettingsViewModel(bus, DeviceFactory.ReadConfig(Path.Combine(AppContext.BaseDirectory, "data", "devices.json")),
+                devices, "N001", a => a(), null, "test");
+            var shell = new MainWindowViewModel(overview, alarmsPage, controls, logs, settings, "N001");
             for (var i = 0; i < alarms; i++)
                 bus.Publish(new AlarmMessage(Guid.NewGuid(), "HR-01", "P003", 135, "above 130", AlarmSeverity.Alarm, AlarmState.Active,
                     null, clock.Now, $"Heart rate 135 bpm, above 130 (#{i})", "AlertManager"));
-            var window = new MainWindow { Width = width, Height = height, DataContext = new MainWindowViewModel(overview, controls, "N001") };
+            var window = new MainWindow { Width = width, Height = height, DataContext = shell };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             try
@@ -72,6 +77,23 @@ public class OverviewLayoutViewTests
                     Assert.IsTrue(overview.HasBanner, "banner is showing");
                     Assert.IsTrue(timelineScroll.Extent.Height > timelineScroll.Viewport.Height, $"long alarm list scrolls inside its card ({sizes})");
                 }
+
+                // Every sidebar page shows its real view; the Alarms and Logs tables stay inside the window and scroll in their card.
+                var expected = new[] { typeof(OverviewView), typeof(AlarmsView), typeof(ControlsView), typeof(LogsView), typeof(SettingsView) };
+                for (var index = 0; index < expected.Length; index++)
+                {
+                    shell.SelectedIndex = index;
+                    Dispatcher.UIThread.RunJobs();
+                    var view = window.GetVisualDescendants().OfType<UserControl>().First(v => v.GetType().Namespace == typeof(OverviewView).Namespace); // outermost: pages may nest a ConfirmDialog
+                    Assert.AreEqual(expected[index], view.GetType());
+                    if (view is AlarmsView or LogsView)
+                    {
+                        var card = view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("card"));
+                        var cardBottom = card.TranslatePoint(new Point(0, card.Bounds.Height), view)!.Value.Y;
+                        Assert.IsTrue(cardBottom <= view.Bounds.Height, $"{view.GetType().Name} card ends inside the window ({cardBottom:0} / {view.Bounds.Height:0})");
+                    }
+                }
+                Assert.AreEqual(alarms, alarmsPage.Rows.Count);
             }
             finally { window.Close(); foreach (var d in devices) (d as IDisposable)?.Dispose(); }
         }, CancellationToken.None).GetAwaiter().GetResult();
