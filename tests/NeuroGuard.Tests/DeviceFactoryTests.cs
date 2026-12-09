@@ -59,6 +59,15 @@ public class DeviceFactoryTests
     }
 
     [TestMethod]
+    public void ReadConfig_ListsEveryEntry_WithoutCreatingDevices()
+    {
+        var configs = DeviceFactory.ReadConfig(ShippedConfig);
+        Assert.AreEqual(13, configs.Count);
+        Assert.AreEqual(new DeviceConfig("HR-01", "HeartRate", "P003", "heart_rate.csv"), configs[0]);
+        Assert.ThrowsException<InvalidDataException>(() => DeviceFactory.ReadConfig(Config("""{ "id": "A" }""")));
+    }
+
+    [TestMethod]
     public void CreatedDevices_PublishOnTheInjectedBus_WithCsvRelativeToTheConfig()
     {
         var readings = new List<DeviceReading>();
