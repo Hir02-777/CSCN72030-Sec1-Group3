@@ -23,6 +23,14 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     /// <summary>Plain-words reason, e.g. "Heart rate 135 bpm, above 130".</summary>
     public string Reason => Raised.Reason;
 
+    /// <summary>How often the condition happened: 1, plus one each time it came back while resolved-not-acknowledged.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReasonText))]
+    private int _occurrences = 1;
+
+    /// <summary>Reason with the occurrence count when it repeated, e.g. "Temperature 34.5 °C, below 35 ×3".</summary>
+    public string ReasonText => Occurrences > 1 ? $"{Reason} ×{Occurrences}" : Reason;
+
     /// <summary>When the alarm was raised.</summary>
     public DateTime Started => Raised.Timestamp;
 
@@ -176,7 +184,8 @@ public sealed partial class AlarmItemViewModel : ObservableObject
         if (message.State == AlarmState.Acknowledged) LastNurse = AcknowledgedBy = message.NurseId;
         else if (message.State is AlarmState.Silenced or AlarmState.Escalated) LastNurse = ActionBy = message.NurseId;
         else if (message.State == AlarmState.ResolvedNotAcknowledged) { } // latched until acknowledged
-        else if (State != AlarmState.Silenced) return; // Active again only ends a silence
+        else if (State == AlarmState.ResolvedNotAcknowledged) Occurrences++; // same condition breached again
+        else if (State != AlarmState.Silenced) return; // Active again only ends a silence or a resolved latch
         State = message.State;
     }
 

@@ -88,7 +88,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding RaisedText}" />
                     <TextBlock Grid.Column="2" Text="{Binding DeviceId}" />
-                    <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="{Binding Reason}" ToolTip.Tip="{Binding Reason}"
+                    <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="{Binding ReasonText}" ToolTip.Tip="{Binding ReasonText}"
                                TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                     <Border Grid.Column="6" Classes="pill" Classes.alarm="{Binding IsAlarmSeverity}" Classes.warning="{Binding IsWarningSeverity}">
                       <StackPanel Orientation="Horizontal" Spacing="4">

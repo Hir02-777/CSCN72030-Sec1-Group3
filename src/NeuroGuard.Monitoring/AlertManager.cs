@@ -8,7 +8,9 @@ namespace NeuroGuard.Monitoring;
 /// <see cref="AlarmMessage"/>s: Active when a limit is first crossed (no duplicates while it stays crossed),
 /// Cleared when the value returns to normal. An ALARM-severity alarm that ends before it was acknowledged is latched
 /// instead: published as <see cref="AlarmState.ResolvedNotAcknowledged"/> so a nurse still sees it, and the AlarmSystem
-/// clears it when it is acknowledged. Acknowledgements from the MainDashboard are recorded.
+/// clears it when it is acknowledged. While it is latched, the same condition (device + limit, e.g. "below 35") breached
+/// again re-activates that alarm (same id, Active again) instead of raising a new one, so a repeating condition stays one row.
+/// Acknowledgements from the MainDashboard are recorded.
 /// </summary>
 public sealed class AlertManager : IDisposable
 {
@@ -24,6 +26,7 @@ public sealed class AlertManager : IDisposable
     private readonly IMessageBus _bus;
     private readonly object _gate = new();
     private readonly Dictionary<string, AlarmMessage> _current = new(); // DeviceId → current alarm
+    private readonly Dictionary<(string DeviceId, string Limit), AlarmMessage> _latched = new(); // resolved, not acknowledged yet
     private readonly IDisposable[] _subscriptions;
     private IReadOnlyDictionary<string, AlarmLimits> _limits;
 
@@ -80,13 +83,21 @@ public sealed class AlertManager : IDisposable
                     Source = SourceName,
                 });
                 _current.Remove(reading.DeviceId);
+                if (latch) _latched[(reading.DeviceId, existing.Limit!)] = existing;
             }
 
             if (limit is not null)
             {
-                var alarm = new AlarmMessage(Guid.NewGuid(), reading.DeviceId, reading.PatientId, reading.Value, limit,
-                    status == DeviceStatus.Alarm ? AlarmSeverity.Alarm : AlarmSeverity.Warning,
-                    AlarmState.Active, null, reading.Timestamp, limits.AlarmReason ?? Describe(limits, reading, limit));
+                var reason = limits.AlarmReason ?? Describe(limits, reading, limit);
+                var alarm = _latched.Remove((reading.DeviceId, limit), out var latched)
+                    ? latched with // same condition again before anyone acknowledged it: re-activate that alarm
+                    {
+                        State = AlarmState.Active, Value = reading.Value, NurseId = null, Timestamp = reading.Timestamp,
+                        Reason = reason, Source = SourceName,
+                    }
+                    : new AlarmMessage(Guid.NewGuid(), reading.DeviceId, reading.PatientId, reading.Value, limit,
+                        status == DeviceStatus.Alarm ? AlarmSeverity.Alarm : AlarmSeverity.Warning,
+                        AlarmState.Active, null, reading.Timestamp, reason);
                 _current[reading.DeviceId] = alarm;
                 toPublish.Add(alarm);
             }
@@ -97,11 +108,19 @@ public sealed class AlertManager : IDisposable
 
     private void OnAlarmMessage(AlarmMessage message)
     {
-        // Only acknowledgements from the dashboard or the AlarmSystem matter; this also ignores our own Active/Cleared messages.
-        if (message.Source is not (DashboardSource or AlarmSystemSource) || message.State != AlarmState.Acknowledged) return;
+        // Only acknowledgements (and the AlarmSystem clearing a latched alarm) matter; this also ignores our own messages.
+        if (message.Source is not (DashboardSource or AlarmSystemSource)) return;
 
         lock (_gate)
         {
+            if (message.State == AlarmState.Cleared)
+            {
+                // A latched alarm was acknowledged: the next breach is a new alarm.
+                var key = _latched.FirstOrDefault(kv => kv.Value.AlarmId == message.AlarmId).Key;
+                if (key != default) _latched.Remove(key);
+                return;
+            }
+            if (message.State != AlarmState.Acknowledged) return;
             var entry = _current.FirstOrDefault(kv => kv.Value.AlarmId == message.AlarmId);
             if (entry.Value is null) return; // already cleared or unknown
             _current[entry.Key] = entry.Value with { State = AlarmState.Acknowledged, NurseId = message.NurseId };

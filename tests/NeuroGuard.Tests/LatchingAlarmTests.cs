@@ -143,6 +143,82 @@ public class LatchingAlarmTests
         Assert.AreEqual(("Cleared", "N001"), (cleared.StateName, cleared.NurseText));
     }
 
+    private void Temp(double celsius) => _bus.Publish(new DeviceReading("TEMP-01", "Thermometer", "P003", _clock.Now, celsius, "°C"));
+
+    [TestMethod]
+    public void RepeatBreach_WhileResolved_ReactivatesTheSameAlarm()
+    {
+        Temp(34.5);
+        var first = _alarms.Single();
+        Temp(36.8); // resolved, not acknowledged
+        _clock.Now = T.AddSeconds(14);
+        Temp(34.4); // same condition again
+
+        Assert.AreEqual(3, _alarms.Count);
+        var again = _alarms.Last();
+        Assert.AreEqual((first.AlarmId, AlarmState.Active, "below 35", T.AddSeconds(14)), (again.AlarmId, again.State, again.Limit, again.Timestamp));
+        Assert.AreEqual("Temperature 34.4 °C, below 35", again.Reason);
+        Assert.AreEqual(AlarmState.Active, _system.StateOf(first.AlarmId), "AlarmSystem follows the re-activation");
+        Assert.AreEqual(first.AlarmId, _manager.CurrentAlarms.Single().AlarmId);
+    }
+
+    [TestMethod]
+    public void RepeatBreach_OtherCondition_IsANewAlarm()
+    {
+        Temp(34.5);
+        var low = _alarms.Single().AlarmId;
+        Temp(36.8);
+        Temp(39.5); // above 39: a different condition
+        Assert.AreNotEqual(low, _alarms.Last().AlarmId);
+        Assert.AreEqual(AlarmState.ResolvedNotAcknowledged, _system.StateOf(low), "the low alarm stays latched");
+    }
+
+    [TestMethod]
+    public void RepeatBreaches_AreOneRow_WithAnOccurrenceCount()
+    {
+        using var page = new AlarmsViewModel(_bus, new IDevice[] { _system }, _clock, a => a(), "N001");
+        Temp(34.5);
+        var raised = page.Rows.Single().RaisedText;
+        for (var i = 1; i <= 3; i++)
+        {
+            Temp(36.8);
+            _clock.Now = T.AddSeconds(10 * i);
+            Temp(34.5);
+        }
+
+        var row = page.Rows.Single();
+        Assert.AreEqual((4, AlarmState.Active, raised), (row.Occurrences, row.State, row.RaisedText), "raised time unchanged");
+        Assert.AreEqual("Temperature 34.5 °C, below 35 ×4", row.ReasonText);
+        Temp(36.8);
+        Assert.AreEqual(4, page.Rows.Single().Occurrences, "resolving does not count");
+    }
+
+    [TestMethod]
+    public void AfterAcknowledge_ANewBreach_IsANewAlarm()
+    {
+        Temp(34.5);
+        var first = _alarms.Single().AlarmId;
+        Temp(36.8);
+        Assert.IsTrue(Ack(first)); // resolved → cleared
+        Temp(34.5);
+
+        var newest = _alarms.Last();
+        Assert.AreNotEqual(first, newest.AlarmId);
+        Assert.AreEqual(AlarmState.Active, newest.State);
+        Assert.IsNull(_system.StateOf(first));
+    }
+
+    [TestMethod]
+    public void AckedWhileActive_ThenRepeat_IsANewAlarm()
+    {
+        Temp(34.5);
+        var first = _alarms.Single().AlarmId;
+        Assert.IsTrue(Ack(first));
+        Temp(36.8); // acknowledged → cleared
+        Temp(34.5);
+        Assert.AreNotEqual(first, _alarms.Last().AlarmId);
+    }
+
     [TestMethod]
     public void VitalTile_GoesNormalOnResolve_AndAckingTheOldAlarmKeepsANewOne()
     {
