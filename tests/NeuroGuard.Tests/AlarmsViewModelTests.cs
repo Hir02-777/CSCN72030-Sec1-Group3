@@ -99,6 +99,7 @@ public class AlarmsViewModelTests
         page.AcknowledgeCommand.Execute(row);
         Assert.AreEqual("Acknowledged", row.StateName);
         Assert.IsFalse(row.ShowAcknowledge || row.ShowSilence);
+        Assert.IsTrue(row.HasActions, "an acknowledged alarm can still be escalated");
         CollectionAssert.AreEqual(new[] { "Silence", "Escalate", "Acknowledge" }, _commands.Select(c => c.Setting).ToArray());
     }
 
@@ -120,8 +121,8 @@ public class AlarmsViewModelTests
 
         CollectionAssert.AreEqual(new[] { "this session", "done", stale.Reason }, page.Rows.Select(r => r.Reason).ToArray());
         var old = page.Rows.Single(r => r.AlarmId == stale.AlarmId);
-        Assert.AreEqual("Active (earlier session)", old.StateName);
-        Assert.IsFalse(old.ShowSilence || old.ShowEscalate || old.ShowAcknowledge);
+        Assert.AreEqual(("Active", true), (old.StateName, old.FromEarlierSession));
+        Assert.IsFalse(old.HasActions);
 
         page.AcknowledgeCommand.Execute(old);
         Assert.AreEqual(0, _commands.Count, "no command for an alarm the AlarmSystem no longer tracks");

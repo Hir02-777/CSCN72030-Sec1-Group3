@@ -34,7 +34,7 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(StateText), nameof(TimeRange), nameof(IsActive), nameof(IsCleared),
         nameof(IsAlarmTone), nameof(IsWarningTone), nameof(NeedsAction), nameof(IsSilenced), nameof(IsEscalated),
         nameof(CanSilence), nameof(CanEscalate), nameof(StateName), nameof(IsOpen), nameof(ShowSilence),
-        nameof(ShowEscalate), nameof(ShowAcknowledge))]
+        nameof(ShowEscalate), nameof(ShowAcknowledge), nameof(HasActions))]
     private AlarmState _state;
 
     /// <summary>Device that raised the alarm.</summary>
@@ -50,7 +50,7 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     /// no longer tracks it, so it offers no actions and does not count as open.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateName), nameof(IsOpen), nameof(ShowSilence), nameof(ShowEscalate), nameof(ShowAcknowledge))]
+    [NotifyPropertyChangedFor(nameof(IsOpen), nameof(ShowSilence), nameof(ShowEscalate), nameof(ShowAcknowledge), nameof(HasActions))]
     private bool _fromEarlierSession;
 
     /// <summary>Nurse who last silenced or escalated the alarm, if any.</summary>
@@ -129,8 +129,8 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     /// <summary>Nurse of the latest action, or "–".</summary>
     public string NurseText => LastNurse ?? "–";
 
-    /// <summary>Plain state word for the Alarms table.</summary>
-    public string StateName => FromEarlierSession ? $"{State} (earlier session)" : State.ToString();
+    /// <summary>Plain state word for the Alarms table; <see cref="FromEarlierSession"/> is shown on a second line.</summary>
+    public string StateName => State.ToString();
 
     /// <summary>Not cleared yet and still tracked by the AlarmSystem.</summary>
     public bool IsOpen => !IsCleared && !FromEarlierSession;
@@ -143,6 +143,9 @@ public sealed partial class AlarmItemViewModel : ObservableObject
 
     /// <summary>Row action visible: Acknowledge.</summary>
     public bool ShowAcknowledge => NeedsAction && !FromEarlierSession;
+
+    /// <summary>At least one row action is available (shows the narrow-window "Actions" menu button).</summary>
+    public bool HasActions => ShowSilence || ShowEscalate || ShowAcknowledge;
 
     /// <summary>
     /// The command that asks the AlarmSystem to apply <paramref name="action"/> to this alarm

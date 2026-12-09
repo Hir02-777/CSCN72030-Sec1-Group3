@@ -4,16 +4,14 @@
              x:Class="NeuroGuard.App.Views.AlarmsView"
              x:DataType="vm:AlarmsViewModel">
   <UserControl.Styles>
-    <!-- Compact row buttons; colours and shape come from Button.primary / Button.secondary -->
-    <Style Selector="Button.rowAction">
-      <Setter Property="Padding" Value="8,3" />
-      <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
-    </Style>
     <Style Selector="Grid.tableRow > TextBlock">
       <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Margin" Value="0,0,8,0" />
     </Style>
+    <!-- Wide card: the three banner-sized buttons. Narrow card (smaller window, class set in code-behind):
+         one "Actions" menu instead of cutting the buttons off. -->
+    <Style Selector="Panel.menuActions"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Border.narrow StackPanel.inlineActions"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Border.narrow Panel.menuActions"><Setter Property="IsVisible" Value="True" /></Style>
   </UserControl.Styles>
 
   <!-- Title, filters, then the table filling the rest of the page (the list scrolls inside its card) -->
@@ -37,28 +35,39 @@
       </StackPanel>
     </Grid>
 
-    <Border Grid.Row="2" Classes="card">
-      <DockPanel>
+    <!-- Columns: content-sized and shared by the header and every row (SharedSizeGroup), Reason takes the rest.
+         12 px spacer columns between them; rows have the same 12 px padding on both sides. -->
+    <Border Grid.Row="2" Name="AlarmTable" Classes="card">
+      <DockPanel Grid.IsSharedSizeScope="True">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
           <TextBlock Classes="cardTitle" Text="Alarm history" />
           <TextBlock Grid.Column="1" Classes="caption" Text="{Binding CountText}" VerticalAlignment="Center" />
         </Grid>
-        <!-- Column headers: same widths as the rows below -->
-        <Grid DockPanel.Dock="Top" Classes="tableRow" ColumnDefinitions="118,72,*,90,150,56,118,236" Margin="12,0,12,8">
+        <Grid DockPanel.Dock="Top" Classes="tableRow" Margin="12,0,12,8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Raised" /><ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Device" /><ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" MinWidth="120" /><ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Severity" /><ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="State" /><ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Nurse" /><ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Cleared" /><ColumnDefinition Width="12" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="Actions" />
+          </Grid.ColumnDefinitions>
           <TextBlock Classes="caption" Text="Raised" />
-          <TextBlock Grid.Column="1" Classes="caption" Text="Device" />
-          <TextBlock Grid.Column="2" Classes="caption" Text="Reason" />
-          <TextBlock Grid.Column="3" Classes="caption" Text="Severity" />
-          <TextBlock Grid.Column="4" Classes="caption" Text="State" />
-          <TextBlock Grid.Column="5" Classes="caption" Text="Nurse" />
-          <TextBlock Grid.Column="6" Classes="caption" Text="Cleared" />
-          <TextBlock Grid.Column="7" Classes="caption" Text="Actions" />
+          <TextBlock Grid.Column="2" Classes="caption" Text="Device" />
+          <TextBlock Grid.Column="4" Classes="caption" Text="Reason" />
+          <TextBlock Grid.Column="6" Classes="caption" Text="Severity" />
+          <TextBlock Grid.Column="8" Classes="caption" Text="State" />
+          <TextBlock Grid.Column="10" Classes="caption" Text="Nurse" />
+          <TextBlock Grid.Column="12" Classes="caption" Text="Cleared" />
+          <TextBlock Grid.Column="14" Classes="caption" Text="Actions" />
         </Grid>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="12,4" IsVisible="{Binding HasNoRows}">
           <PathIcon Data="{StaticResource Icon.CheckCircle}" Width="16" Height="16" Foreground="{StaticResource Brush.Normal.Text}" />
           <TextBlock Classes="secondary" Text="No alarms match the filters." />
         </StackPanel>
-        <ScrollViewer>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
@@ -66,28 +75,79 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:AlarmItemViewModel">
                 <Border Classes="row">
-                  <Grid Classes="tableRow" ColumnDefinitions="118,72,*,90,150,56,118,236">
+                  <Grid Classes="tableRow">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Raised" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Device" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="*" MinWidth="120" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Severity" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="State" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Nurse" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Cleared" /><ColumnDefinition Width="12" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="Actions" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding RaisedText}" />
-                    <TextBlock Grid.Column="1" Text="{Binding DeviceId}" />
-                    <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding Reason}" ToolTip.Tip="{Binding Reason}" />
-                    <Border Grid.Column="3" Classes="pill" Classes.alarm="{Binding IsAlarmSeverity}" Classes.warning="{Binding IsWarningSeverity}">
+                    <TextBlock Grid.Column="2" Text="{Binding DeviceId}" />
+                    <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="{Binding Reason}" ToolTip.Tip="{Binding Reason}"
+                               TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <Border Grid.Column="6" Classes="pill" Classes.alarm="{Binding IsAlarmSeverity}" Classes.warning="{Binding IsWarningSeverity}">
                       <StackPanel Orientation="Horizontal" Spacing="4">
                         <PathIcon Data="{StaticResource Icon.AlertCircle}" IsVisible="{Binding IsAlarmSeverity}" />
                         <PathIcon Data="{StaticResource Icon.Alert}" IsVisible="{Binding IsWarningSeverity}" />
                         <TextBlock Text="{Binding SeverityText}" />
                       </StackPanel>
                     </Border>
-                    <TextBlock Grid.Column="4" Text="{Binding StateName}" />
-                    <TextBlock Grid.Column="5" Text="{Binding NurseText}" />
-                    <TextBlock Grid.Column="6" Text="{Binding ClearedText}" />
-                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                      <Button Classes="secondary rowAction" Content="Silence 2 min" IsVisible="{Binding ShowSilence}"
-                              Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).SilenceCommand}" CommandParameter="{Binding}" />
-                      <Button Classes="secondary rowAction" Content="Escalate" IsVisible="{Binding ShowEscalate}"
-                              Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).EscalateCommand}" CommandParameter="{Binding}" />
-                      <Button Classes="primary rowAction" Content="Acknowledge" IsVisible="{Binding ShowAcknowledge}"
-                              Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).AcknowledgeCommand}" CommandParameter="{Binding}" />
+                    <StackPanel Grid.Column="8" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding StateName}" />
+                      <TextBlock Classes="caption" Text="earlier session" IsVisible="{Binding FromEarlierSession}" />
                     </StackPanel>
+                    <TextBlock Grid.Column="10" Text="{Binding NurseText}" />
+                    <TextBlock Grid.Column="12" Text="{Binding ClearedText}" />
+
+                    <!-- Same buttons as the alarm banner -->
+                    <StackPanel Grid.Column="14" Classes="inlineActions" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Button Classes="secondary" IsVisible="{Binding ShowSilence}" ToolTip.Tip="Silence for 2 minutes"
+                              Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).SilenceCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource Icon.Bell}" Width="14" Height="14" />
+                          <TextBlock Text="Silence 2 min" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="secondary" IsVisible="{Binding ShowEscalate}" ToolTip.Tip="Call for help: highlight on the ward overview"
+                              Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).EscalateCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource Icon.AlertCircle}" Width="14" Height="14" />
+                          <TextBlock Text="Escalate" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="primary" IsVisible="{Binding ShowAcknowledge}"
+                              Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).AcknowledgeCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <PathIcon Data="{StaticResource Icon.Check}" Width="14" Height="14" Foreground="White" />
+                          <TextBlock Text="Acknowledge" />
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+
+                    <!-- Narrow-window fallback: the same three actions in one menu -->
+                    <Panel Grid.Column="14" Classes="menuActions" VerticalAlignment="Center">
+                      <Button Classes="secondary" IsVisible="{Binding HasActions}" AutomationProperties.Name="Alarm actions">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="Actions" />
+                          <TextBlock Text="▾" />
+                        </StackPanel>
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Silence 2 min" IsVisible="{Binding ShowSilence}"
+                                      Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).SilenceCommand}" CommandParameter="{Binding}" />
+                            <MenuItem Header="Escalate" IsVisible="{Binding ShowEscalate}"
+                                      Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).EscalateCommand}" CommandParameter="{Binding}" />
+                            <MenuItem Header="Acknowledge" IsVisible="{Binding ShowAcknowledge}"
+                                      Command="{Binding $parent[UserControl].((vm:AlarmsViewModel)DataContext).AcknowledgeCommand}" CommandParameter="{Binding}" />
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </Panel>
                   </Grid>
                 </Border>
               </DataTemplate>
