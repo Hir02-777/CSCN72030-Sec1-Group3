@@ -53,9 +53,12 @@
           <Border Classes="card">
             <StackPanel Spacing="12" Grid.IsSharedSizeScope="True">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="cardTitle" Text="Monitoring mode" />
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="cardTitle" Text="Monitoring mode" />
+                  <TextBlock Classes="caption" Text="{Binding ReadIntervalText}" />
+                </StackPanel>
                 <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
-                           Text="{Binding Mode, StringFormat='{}{0} mode'}" />
+                           VerticalAlignment="Top" Text="{Binding Mode, StringFormat='{}{0} mode'}" />
               </Grid>
               <Grid Margin="12,0">
                 <Grid.ColumnDefinitions>
@@ -74,6 +77,25 @@
                   <TextBlock Classes="caption" Text="Alarm" Foreground="{StaticResource Brush.Alarm.Text}" />
                 </StackPanel>
               </Grid>
+              <!-- Heart rate: changes with the mode -->
+              <Border Classes="row">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Warn" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Alarm" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Classes="secondary" Text="{Binding HeartRateLimit.Name}" VerticalAlignment="Center" />
+                    <TextBlock Classes="caption" Text="{Binding HeartRateLimit.Unit}" VerticalAlignment="Center" />
+                    <TextBlock Classes="caption" Text="· this mode" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding HeartRateLimit.WarnText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Warning.Text}" />
+                  <TextBlock Grid.Column="3" Text="{Binding HeartRateLimit.AlarmText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Alarm.Text}" />
+                </Grid>
+              </Border>
+              <TextBlock Classes="caption" Margin="12,4,12,0" Text="Shared across modes" />
               <ItemsControl ItemsSource="{Binding ModeLimits}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
