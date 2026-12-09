@@ -37,7 +37,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     public OverviewViewModel(IMessageBus bus, IEnumerable<IDevice> devices, IClock clock, Action<Action> post, string nurseId,
         AlarmLimits? heartRateLimits = null)
     {
-        HeartRateLimits = heartRateLimits ?? DraftLimits.HeartRate;
+        _heartRateLimits = heartRateLimits ?? MonitoringModes.Default.Limits["HeartRate"];
         _bus = bus ?? throw new ArgumentNullException(nameof(bus));
         _nurseId = nurseId;
         _clock = clock;
@@ -49,7 +49,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         BloodPressure = Row("BloodPressure");
         SpO2 = Row("SpO2");
         Temperature = Row("Thermometer");
-        // shortcut: reads the draft table; once modes swap AlertManager.Limits (PR #8), rebuild these rows from the mode's table.
+        // These four limits are shared across modes. Heart rate has its own card.
         ModeLimits = new[] { "SpO2", "BloodPressure", "Thermometer", "CerebralBloodFlow" }
             .Select(type => LimitRowViewModel.From(DraftLimits.Table[type])).ToArray();
         CerebralBloodFlow = Row("CerebralBloodFlow");
@@ -59,6 +59,17 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
         _subscriptions = new[]
         {
+            bus.Subscribe<ModeChangeMessage>(message =>
+            {
+                if (message.PatientId != _patientId) return;
+                var profile = MonitoringModes.All.FirstOrDefault(p => p.Name == message.NewMode);
+                if (profile == null) return;
+                _post(() =>
+                {
+                    HeartRateLimits = profile.Limits["HeartRate"];
+                    Mode = profile.Name;
+                });
+            }),
             bus.Subscribe<DeviceReading>(r => _post(() => OnReading(r))),
             bus.Subscribe<AlarmMessage>(a => _post(() => OnAlarm(a))),
         };
@@ -74,12 +85,12 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     public string Subtitle => "Bed 3 · Patient P-003";
 
     /// <summary>Monitoring modes the nurse can choose.</summary>
-    public static readonly IReadOnlyList<string> Modes = new[] { "Critical", "Acute", "Stable" };
+    public static readonly IReadOnlyList<string> Modes = MonitoringModes.All.Select(profile => profile.Name).ToArray();
 
     /// <summary>Current monitoring mode.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ModeIsAcute), nameof(ModeIsStable))]
-    private string _mode = "Critical";
+    private string _mode = MonitoringModes.Default.Name;
 
     /// <summary>True in Acute mode (amber chip).</summary>
     public bool ModeIsAcute => Mode == "Acute";
@@ -120,7 +131,10 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     public VitalRowViewModel? HandFunction { get; }
 
     /// <summary>Heart-rate limits of the current mode, shown on the Heart Rate Range card.</summary>
-    public AlarmLimits HeartRateLimits { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WarnRangeText), nameof(AlarmRangeText), nameof(HeartRateRangeText),
+        nameof(HeartRateStatus), nameof(HeartRateIsNormal), nameof(HeartRateIsWarning), nameof(HeartRateIsAlarm))]
+    private AlarmLimits _heartRateLimits;
 
     /// <summary>Normal band between the warning limits, e.g. "50–110" (shown under the word "Warn").</summary>
     public string WarnRangeText => $"{Num(HeartRateLimits.WarnLow)}–{Num(HeartRateLimits.WarnHigh)}";
@@ -267,8 +281,6 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
             onConfirm: () =>
             {
                 Pending = null;
-                Mode = mode;
-                // TODO(S2 monitoring modes): limits and read rate follow once IMonitoringMode is merged; for now only the message is published.
                 _bus.Publish(new ModeChangeMessage(_patientId, old, mode, _nurseId, _clock.Now));
             },
             onCancel: () => Pending = null);

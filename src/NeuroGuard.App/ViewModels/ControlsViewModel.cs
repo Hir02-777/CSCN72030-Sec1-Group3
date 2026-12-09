@@ -68,6 +68,16 @@ public sealed partial class ControlsViewModel : ObservableObject, IDisposable
 
         _subscriptions = new[]
         {
+            bus.Subscribe<ModeChangeMessage>(m =>
+            {
+                if (hand is null || m.PatientId != hand.PatientId) return;
+                _post(() =>
+                {
+                    var minutes = Current(hand, HandFunctionAssessor.ScheduleSetting, HandSchedule.AppliedValue);
+                    if (!HandSchedule.HasChange) HandSchedule.Value = minutes;
+                    HandSchedule.AppliedValue = minutes;
+                });
+            }),
             bus.Subscribe<DeviceReading>(r => _post(() => OnReading(r))),
             bus.Subscribe<AlarmMessage>(a => _post(() => OnAlarm(a))),
         };

@@ -66,15 +66,22 @@ public sealed class HandFunctionAssessor : ControllableSensor
     protected override string? TryApply(ControlCommand command)
     {
         if (!int.TryParse(command.NewValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var minutes)
-            || minutes < MinScheduleMinutes || minutes > MaxScheduleMinutes)
+            || !ApplyReminderSchedule(minutes))
             return $"{ScheduleSetting} must be {MinScheduleMinutes}–{MaxScheduleMinutes} minutes (got \"{command.NewValue}\")";
 
+        return null;
+    }
+
+    /// <summary>Sets the next reminder from now, preserving the current test and CSV position.</summary>
+    public bool ApplyReminderSchedule(int minutes)
+    {
+        if (minutes < MinScheduleMinutes || minutes > MaxScheduleMinutes) return false;
         lock (_gate)
         {
             _scheduleMinutes = minutes;
             _nextTestDue = Clock.Now.AddMinutes(minutes);
+            return true;
         }
-        return null;
     }
 
     /// <inheritdoc />
