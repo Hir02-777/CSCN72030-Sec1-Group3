@@ -17,7 +17,6 @@ namespace NeuroGuard.App;
 public partial class App : Application
 {
     private const string NurseId = "N001"; // until login exists
-    private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(1);
 
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -41,6 +40,8 @@ public partial class App : Application
             var version = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "dev";
             Action<Action> post = a => Dispatcher.UIThread.Post(a);
 
+            // Applies the mode (limits, read interval, reminder schedule) now and on every ModeChangeMessage.
+            var session = new MonitoringSession(bus, devices, alertManager);
             // Pages are created before the devices start, so history holds earlier sessions only and this session comes from the bus.
             var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, post, NurseId);
             var clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => overview.Tick());
@@ -49,10 +50,11 @@ public partial class App : Application
             var logs = new LogsViewModel(bus, devices, post, history);
             var settings = new SettingsViewModel(bus, DeviceFactory.ReadConfig(configPath), devices, NurseId, post, history, version);
             var window = new MainWindow { DataContext = new MainWindowViewModel(overview, alarms, controls, logs, settings, NurseId) };
-            window.Opened += (_, _) => { foreach (var d in devices) d.Start(ReadInterval); };
+            window.Opened += (_, _) => { foreach (var d in devices) d.Start(MonitoringModes.Default.ReadInterval); };
             desktop.MainWindow = window;
             desktop.Exit += (_, _) =>
             {
+                session.Dispose();
                 foreach (var d in devices) { d.Stop(); (d as IDisposable)?.Dispose(); }
                 clockTimer.Stop();
                 overview.Dispose();

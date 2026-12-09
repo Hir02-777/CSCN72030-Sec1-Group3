@@ -4,6 +4,7 @@ using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
 using NeuroGuard.Data;
 using NeuroGuard.Devices;
+using NeuroGuard.Monitoring;
 
 namespace NeuroGuard.App.ViewModels;
 
@@ -45,7 +46,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         NurseText = $"Nurse {nurseId}";
         AppVersion = appVersion;
         Refresh();
-        _subscription = bus.Subscribe<ModeChangeMessage>(m => post(() => Mode = m.NewMode));
+        var patientId = _devices.FirstOrDefault()?.PatientId ?? "P003";
+        _subscription = bus.Subscribe<ModeChangeMessage>(m =>
+        {
+            if (m.PatientId != patientId) return;
+            var mode = MonitoringModes.All.FirstOrDefault(p => p.Name == m.NewMode);
+            if (mode is not null) post(() => CurrentMode = mode);
+        });
     }
 
     /// <summary>Page title.</summary>
@@ -64,11 +71,22 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Signed-in nurse.</summary>
     public string NurseText { get; }
 
-    /// <summary>Current monitoring mode; starts as the Overview's default and follows mode changes on the bus.</summary>
+    /// <summary>Current monitoring mode: the app's default at start, then follows mode changes on the bus.</summary>
     [ObservableProperty]
-    private string _mode = "Critical";
+    [NotifyPropertyChangedFor(nameof(Mode), nameof(HeartRateLimit), nameof(ReadIntervalText))]
+    private IMonitoringMode _currentMode = MonitoringModes.Default;
 
-    /// <summary>Limits of the current mode (same rows as the Overview's "Limits in this mode" card).</summary>
+    /// <summary>Name of the current mode, e.g. "Critical".</summary>
+    public string Mode => CurrentMode.Name;
+
+    /// <summary>Heart-rate limits of the current mode (the only limits that change with the mode).</summary>
+    public LimitRowViewModel HeartRateLimit => LimitRowViewModel.From(CurrentMode.Limits["HeartRate"]);
+
+    /// <summary>How often the sensors read in the current mode, e.g. "Sensors read every 5 s".</summary>
+    public string ReadIntervalText =>
+        $"Sensors read every {CurrentMode.ReadInterval.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture)} s";
+
+    /// <summary>Limits shared by every mode (same rows as the Overview's "Limits in this mode" card).</summary>
     public IReadOnlyList<LimitRowViewModel> ModeLimits { get; } = LimitRowViewModel.ForDraftLimits();
 
     /// <summary>Every device of devices.json with its status.</summary>

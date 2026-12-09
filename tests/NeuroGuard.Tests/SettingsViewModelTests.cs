@@ -3,6 +3,7 @@ using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
 using NeuroGuard.Data;
 using NeuroGuard.Devices;
+using NeuroGuard.Monitoring;
 
 namespace NeuroGuard.Tests;
 
@@ -49,11 +50,37 @@ public class SettingsViewModelTests
     {
         using var page = new SettingsViewModel(_bus, Array.Empty<DeviceConfig>(), Array.Empty<IDevice>(), "N001", a => a(), null, "1.2.3");
         Assert.AreEqual(("Bed 3", "Patient P-003", "Nurse N001"), (page.BedText, page.PatientText, page.NurseText));
-        Assert.AreEqual("Critical", page.Mode);
+        Assert.AreEqual(MonitoringModes.Default.Name, page.Mode);
 
         _bus.Publish(new ModeChangeMessage("P003", "Critical", "Stable", "N001", T));
         Assert.AreEqual("Stable", page.Mode);
         CollectionAssert.AreEqual(LimitRowViewModel.ForDraftLimits().ToArray(), page.ModeLimits.ToArray());
+    }
+
+    [TestMethod]
+    public void MonitoringMode_ShowsTheModesHeartRateLimitsAndReadInterval_SharedRowsStay()
+    {
+        using var page = new SettingsViewModel(_bus, Array.Empty<DeviceConfig>(), Array.Empty<IDevice>(), "N001", a => a(), null, "1.2.3");
+        var changed = new List<string?>();
+        page.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.AreEqual(LimitRowViewModel.From(MonitoringModes.Default.Limits["HeartRate"]), page.HeartRateLimit);
+        Assert.AreEqual("Sensors read every 1 s", page.ReadIntervalText);
+
+        foreach (var mode in MonitoringModes.All.Reverse())
+        {
+            _bus.Publish(new ModeChangeMessage("P003", page.Mode, mode.Name, "N001", T));
+            Assert.AreEqual(mode.Name, page.Mode);
+            Assert.AreEqual(LimitRowViewModel.From(mode.Limits["HeartRate"]), page.HeartRateLimit, mode.Name);
+            Assert.AreEqual($"Sensors read every {mode.ReadInterval.TotalSeconds:0} s", page.ReadIntervalText);
+            CollectionAssert.AreEqual(LimitRowViewModel.ForDraftLimits().ToArray(), page.ModeLimits.ToArray(), "four shared rows");
+        }
+        Assert.AreNotEqual(LimitRowViewModel.From(MonitoringModes.Acute.Limits["HeartRate"]),
+            LimitRowViewModel.From(MonitoringModes.Stable.Limits["HeartRate"]), "modes really differ");
+        CollectionAssert.IsSubsetOf(new[] { "Mode", "HeartRateLimit", "ReadIntervalText" }, changed, "the view is told");
+
+        _bus.Publish(new ModeChangeMessage("P999", "Critical", "Stable", "N001", T));
+        _bus.Publish(new ModeChangeMessage("P003", "Critical", "Unknown", "N001", T));
+        Assert.AreEqual(MonitoringModes.Critical.Name, page.Mode, "other patients and unknown modes are ignored");
     }
 
     [TestMethod]
