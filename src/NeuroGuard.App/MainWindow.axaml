@@ -7,8 +7,11 @@
         Title="NeuroGuard Ward" Width="1280" Height="800" MinWidth="1200" MinHeight="760">
   <Window.DataTemplates>
     <DataTemplate DataType="vm:OverviewViewModel"><views:OverviewView /></DataTemplate>
-    <DataTemplate DataType="vm:PlaceholderViewModel"><views:PlaceholderView /></DataTemplate>
+    <DataTemplate DataType="vm:AlarmsViewModel"><views:AlarmsView /></DataTemplate>
     <DataTemplate DataType="vm:ControlsViewModel"><views:ControlsView /></DataTemplate>
+    <DataTemplate DataType="vm:LogsViewModel"><views:LogsView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><views:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:PlaceholderViewModel"><views:PlaceholderView /></DataTemplate>
   </Window.DataTemplates>
 
   <DockPanel>

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -30,15 +31,24 @@ public partial class App : Application
             var bus = new MessageBus();
             bus.HandlerFailed += (ex, message) => Console.Error.WriteLine($"Handler failed for {message.GetType().Name}: {ex.Message}");
 
-            var logger = new DatabaseLogger(bus, Path.Combine(baseDir, "neuroguard.db"));
+            var dbPath = Path.Combine(baseDir, "neuroguard.db");
+            var logger = new DatabaseLogger(bus, dbPath);
+            var history = new DatabaseHistory(dbPath); // read-only; pages load earlier sessions from it
             var alertManager = new AlertManager(bus);
             Action<string> warn = Console.Error.WriteLine;
-            var devices = new DeviceFactory(bus, SystemClock.Instance, warn).CreateAll(Path.Combine(baseDir, "data", "devices.json"));
+            var configPath = Path.Combine(baseDir, "data", "devices.json");
+            var devices = new DeviceFactory(bus, SystemClock.Instance, warn).CreateAll(configPath);
+            var version = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "dev";
+            Action<Action> post = a => Dispatcher.UIThread.Post(a);
 
-            var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a), NurseId);
+            // Pages are created before the devices start, so history holds earlier sessions only and this session comes from the bus.
+            var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, post, NurseId);
             var clockTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Normal, (_, _) => overview.Tick());
-            var controls = new ControlsViewModel(bus, devices, SystemClock.Instance, a => Dispatcher.UIThread.Post(a), NurseId);
-            var window = new MainWindow { DataContext = new MainWindowViewModel(overview, controls, NurseId) };
+            var alarms = new AlarmsViewModel(bus, devices, SystemClock.Instance, post, NurseId, history);
+            var controls = new ControlsViewModel(bus, devices, SystemClock.Instance, post, NurseId);
+            var logs = new LogsViewModel(bus, devices, post, history);
+            var settings = new SettingsViewModel(bus, DeviceFactory.ReadConfig(configPath), devices, NurseId, post, history, version);
+            var window = new MainWindow { DataContext = new MainWindowViewModel(overview, alarms, controls, logs, settings, NurseId) };
             window.Opened += (_, _) => { foreach (var d in devices) d.Start(ReadInterval); };
             desktop.MainWindow = window;
             desktop.Exit += (_, _) =>
@@ -46,7 +56,10 @@ public partial class App : Application
                 foreach (var d in devices) { d.Stop(); (d as IDisposable)?.Dispose(); }
                 clockTimer.Stop();
                 overview.Dispose();
+                alarms.Dispose();
                 controls.Dispose();
+                logs.Dispose();
+                settings.Dispose();
                 alertManager.Dispose();
                 logger.Dispose();
             };

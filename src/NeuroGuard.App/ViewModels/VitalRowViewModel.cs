@@ -58,10 +58,22 @@ public sealed partial class VitalRowViewModel : ObservableObject
     public void ShowReading(DeviceReading reading) =>
         ValueText = _isMotion ? MotionSensor.StateName(reading.Value) : reading.DisplayValue;
 
-    /// <summary>Active/Acknowledged → the alarm's severity; Cleared → Normal.</summary>
-    public void ApplyAlarm(AlarmMessage alarm) => Status = alarm.State switch
+    private Guid? _alarmId; // alarm currently setting the status
+
+    /// <summary>
+    /// Active/Acknowledged/Silenced/Escalated → the alarm's severity; Cleared or resolved → Normal, but only for the alarm
+    /// that set the status (acknowledging an older latched alarm must not hide a newer one).
+    /// </summary>
+    public void ApplyAlarm(AlarmMessage alarm)
     {
-        AlarmState.Cleared => DeviceStatus.Normal,
-        _ => alarm.Severity == AlarmSeverity.Alarm ? DeviceStatus.Alarm : DeviceStatus.Warning,
-    };
+        if (alarm.State is AlarmState.Cleared or AlarmState.ResolvedNotAcknowledged)
+        {
+            if (_alarmId != alarm.AlarmId) return;
+            _alarmId = null;
+            Status = DeviceStatus.Normal;
+            return;
+        }
+        _alarmId = alarm.AlarmId;
+        Status = alarm.Severity == AlarmSeverity.Alarm ? DeviceStatus.Alarm : DeviceStatus.Warning;
+    }
 }

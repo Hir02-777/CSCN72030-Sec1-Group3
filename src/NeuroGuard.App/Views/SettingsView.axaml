@@ -1,0 +1,174 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NeuroGuard.App.ViewModels"
+             x:Class="NeuroGuard.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Grid.tableRow > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Read-only page: plain stacked cards, like Controls; no star rows, so the page ScrollViewer is safe here -->
+  <ScrollViewer>
+    <StackPanel Margin="{StaticResource Padding.Page}" Spacing="16">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+        <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,16,*">
+        <StackPanel Spacing="16">
+          <!-- Patient and nurse -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="cardTitle" Text="Patient and nurse" />
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.User}" /></Border>
+              </Grid>
+              <Grid ColumnDefinitions="*,12,*,12,*">
+                <Border Classes="row">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="caption" Text="Bed" />
+                    <TextBlock FontWeight="SemiBold" Text="{Binding BedText}" />
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="row">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="caption" Text="Patient" />
+                    <TextBlock FontWeight="SemiBold" Text="{Binding PatientText}" />
+                  </StackPanel>
+                </Border>
+                <Border Grid.Column="4" Classes="row">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="caption" Text="Signed in" />
+                    <TextBlock FontWeight="SemiBold" Text="{Binding NurseText}" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- Monitoring mode + its limits (same rows as the Overview's "Limits in this mode" card) -->
+          <Border Classes="card">
+            <StackPanel Spacing="12" Grid.IsSharedSizeScope="True">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="cardTitle" Text="Monitoring mode" />
+                <TextBlock Grid.Column="1" Classes="caption" Foreground="{StaticResource Brush.Normal.Text}" FontWeight="SemiBold"
+                           Text="{Binding Mode, StringFormat='{}{0} mode'}" />
+              </Grid>
+              <Grid Margin="12,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="Warn" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="Alarm" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Classes="caption" Text="Vital" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                  <PathIcon Data="{StaticResource Icon.Alert}" Width="12" Height="12" Foreground="{StaticResource Brush.Warning.Text}" />
+                  <TextBlock Classes="caption" Text="Warn" Foreground="{StaticResource Brush.Warning.Text}" />
+                </StackPanel>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                  <PathIcon Data="{StaticResource Icon.AlertCircle}" Width="12" Height="12" Foreground="{StaticResource Brush.Alarm.Text}" />
+                  <TextBlock Classes="caption" Text="Alarm" Foreground="{StaticResource Brush.Alarm.Text}" />
+                </StackPanel>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding ModeLimits}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LimitRowViewModel">
+                    <Border Classes="row">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="Warn" />
+                          <ColumnDefinition Width="16" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="Alarm" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <TextBlock Classes="secondary" Text="{Binding Name}" VerticalAlignment="Center" />
+                          <TextBlock Classes="caption" Text="{Binding Unit}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding WarnText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Warning.Text}" />
+                        <TextBlock Grid.Column="3" Text="{Binding AlarmText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Alarm.Text}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- System -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="cardTitle" Text="System" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding AppVersion, StringFormat='Version {0}'}" />
+              </Grid>
+              <StackPanel Spacing="2">
+                <TextBlock Classes="caption" Text="Database file" />
+                <SelectableTextBlock Text="{Binding DatabasePath}" TextWrapping="Wrap" FontSize="12" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding TableCounts}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TableCountViewModel">
+                    <Border Classes="row" Padding="12,6">
+                      <Grid Classes="tableRow" ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="secondary" Text="{Binding Table}" />
+                        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding CountText, StringFormat='{}{0} rows'}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Devices from devices.json -->
+        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="cardTitle" Text="Devices" />
+              <TextBlock Grid.Column="1" Classes="caption" Text="{Binding DevicesSummary}" VerticalAlignment="Center" />
+            </Grid>
+            <Grid Classes="tableRow" ColumnDefinitions="90,*,100" Margin="12,0">
+              <TextBlock Classes="caption" Text="ID" />
+              <TextBlock Grid.Column="1" Classes="caption" Text="Type" />
+              <TextBlock Grid.Column="2" Classes="caption" Text="Status" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding DevicesTable}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DeviceRowViewModel">
+                  <Border Classes="row" Padding="12,6">
+                    <Grid Classes="tableRow" ColumnDefinitions="90,*,100">
+                      <TextBlock FontWeight="SemiBold" Text="{Binding Id}" />
+                      <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Type}" />
+                      <Border Grid.Column="2" Classes="pill" Classes.warning="{Binding IsPending}" Classes.neutral="{Binding IsStopped}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding IsRunning}" />
+                          <PathIcon Data="{StaticResource Icon.Hourglass}" IsVisible="{Binding IsPending}" />
+                          <TextBlock Text="{Binding Status}" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

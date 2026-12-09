@@ -49,9 +49,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         BloodPressure = Row("BloodPressure");
         SpO2 = Row("SpO2");
         Temperature = Row("Thermometer");
-        // shortcut: reads the draft table; once modes swap AlertManager.Limits (PR #8), rebuild these rows from the mode's table.
-        ModeLimits = new[] { "SpO2", "BloodPressure", "Thermometer", "CerebralBloodFlow" }
-            .Select(type => LimitRowViewModel.From(DraftLimits.Table[type])).ToArray();
+        ModeLimits = LimitRowViewModel.ForDraftLimits();
         CerebralBloodFlow = Row("CerebralBloodFlow");
         Motion = Row("Motion");
         HandFunction = Row("HandFunction");
@@ -173,7 +171,8 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     public bool HasNoAlarms => Alarms.Count == 0;
 
     /// <summary>
-    /// Alarm shown in the banner: escalated first, then active, then silenced; within those the most severe, then newest.
+    /// Alarm shown in the banner: escalated first, then active, then silenced, then resolved-not-acknowledged;
+    /// within those the most severe, then newest.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasBanner), nameof(BannerIsWarning))]
@@ -224,6 +223,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
         BannerAlarm = Alarms.Where(a => a.NeedsAction)
             .OrderByDescending(a => a.IsEscalated)
+            .ThenBy(a => a.IsResolved) // a condition still going on comes before one that already ended
             .ThenBy(a => a.IsSilenced)
             .ThenByDescending(a => a.Severity)
             .ThenByDescending(a => a.Started)
@@ -252,8 +252,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     private void SendAlarmAction(string action)
     {
         if (BannerAlarm is not { } shown) return;
-        _bus.Publish(new ControlCommand(_alarmSystemId, action, shown.State.ToString(), shown.AlarmId.ToString(),
-            _nurseId, _clock.Now));
+        _bus.Publish(shown.ActionCommand(_alarmSystemId, action, _nurseId, _clock.Now));
     }
 
     /// <summary>Opens the confirmation dialog for switching to <paramref name="mode"/>.</summary>

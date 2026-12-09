@@ -65,6 +65,8 @@ public class ModeSelectorViewTests
 
     private static void Click(Window window, Visual target)
     {
+        // Hit testing uses the last rendered frame: render once so a just-opened menu can be clicked.
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         var p = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
         window.MouseDown(p, MouseButton.Left);
         window.MouseUp(p, MouseButton.Left);

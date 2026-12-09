@@ -68,7 +68,7 @@
                   Foreground="{StaticResource Brush.Alarm.Text}" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center"
                     DataContext="{Binding BannerAlarm}" x:DataType="vm:AlarmItemViewModel">
-          <TextBlock FontSize="{StaticResource FontSize.CardTitle}" FontWeight="Bold" Text="{Binding Reason}" />
+          <TextBlock FontSize="{StaticResource FontSize.CardTitle}" FontWeight="Bold" Text="{Binding ReasonText}" />
           <TextBlock Classes="caption" Foreground="{StaticResource Brush.Text}">
             <Run Text="{Binding StateText}" FontWeight="SemiBold" />
             <Run Text=" · " />
@@ -320,7 +320,7 @@
                           Classes.cleared="{Binding IsCleared}" Classes.escalated="{Binding IsEscalated}">
                     <StackPanel Spacing="3">
                       <TextBlock Classes="small" Text="{Binding TimeRange}" />
-                      <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding Reason}" ToolTip.Tip="{Binding Reason}" />
+                      <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding ReasonText}" ToolTip.Tip="{Binding ReasonText}" />
                       <TextBlock Classes="small" Text="{Binding StateText}" />
                     </StackPanel>
                   </Border>

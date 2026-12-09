@@ -7,18 +7,14 @@ namespace NeuroGuard.App.ViewModels;
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly object[] _pages;
+    private readonly SettingsViewModel _settings;
 
-    /// <summary>Creates the shell. Overview and Controls are real pages; the others are placeholders.</summary>
-    public MainWindowViewModel(OverviewViewModel overview, ControlsViewModel controls, string nurseId)
+    /// <summary>Creates the shell with the five sidebar pages, in sidebar order.</summary>
+    public MainWindowViewModel(OverviewViewModel overview, AlarmsViewModel alarms, ControlsViewModel controls, LogsViewModel logs,
+        SettingsViewModel settings, string nurseId)
     {
-        _pages = new object[]
-        {
-            overview,
-            new PlaceholderViewModel("Alarms"),
-            controls,
-            new PlaceholderViewModel("Logs"),
-            new PlaceholderViewModel("Settings"),
-        };
+        _settings = settings;
+        _pages = new object[] { overview, alarms, controls, logs, settings };
         _currentPage = overview;
         AccountName = $"Nurse {nurseId}";
     }
@@ -36,7 +32,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     partial void OnSelectedIndexChanged(int value)
     {
-        if (value >= 0 && value < _pages.Length) CurrentPage = _pages[value];
+        if (value < 0 || value >= _pages.Length) return;
+        if (_pages[value] == _settings) _settings.Refresh(); // device statuses and row counts change while the app runs
+        CurrentPage = _pages[value];
     }
 
     /// <summary>Logout is not implemented yet: shows a placeholder.</summary>

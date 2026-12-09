@@ -78,17 +78,17 @@ public class AlertManagerTests
     }
 
     [TestMethod]
-    public void BackToNormal_PublishesCleared_ForSameAlarmId()
+    public void BackToNormal_UnacknowledgedAlarm_LatchesForSameAlarmId()
     {
         Hr(135);
         Hr(80);
         Assert.AreEqual(2, _alarms.Count);
-        Assert.AreEqual(AlarmState.Cleared, _alarms[1].State);
+        Assert.AreEqual(AlarmState.ResolvedNotAcknowledged, _alarms[1].State);
         Assert.AreEqual(_alarms[0].AlarmId, _alarms[1].AlarmId);
         Assert.AreEqual(0, _manager.CurrentAlarms.Count);
 
         Hr(81);
-        Assert.AreEqual(2, _alarms.Count, "no second Cleared");
+        Assert.AreEqual(2, _alarms.Count, "no second message");
     }
 
     [TestMethod]

@@ -12,6 +12,7 @@ namespace NeuroGuard.Devices;
 /// <item>Acknowledge: Active / Silenced / Escalated → Acknowledged</item>
 /// <item>Silence: Active → Silenced for <see cref="SilenceDuration"/>; Active again if it has not cleared by then</item>
 /// <item>Escalate: Active / Silenced / Acknowledged → Escalated (highlighted on the ward overview)</item>
+/// <item>Acknowledge a ResolvedNotAcknowledged alarm (value back to normal, never acknowledged) → Cleared with the nurse id</item>
 /// </list>
 /// Each action is published as an <see cref="AlarmMessage"/> with the nurse id and <c>Source = "AlarmSystem"</c>.
 /// Alarms raised by the AlertManager clear when the value is back to normal; alarms raised by a device
@@ -137,6 +138,7 @@ public sealed class AlarmSystem : IDevice, IControllable, IDisposable
         var to = (command.Setting, from) switch
         {
             (Acknowledge, AlarmState.Active or AlarmState.Silenced or AlarmState.Escalated) => AlarmState.Acknowledged,
+            (Acknowledge, AlarmState.ResolvedNotAcknowledged) => AlarmState.Cleared,
             (Silence, AlarmState.Active) => AlarmState.Silenced,
             (Escalate, AlarmState.Active or AlarmState.Silenced or AlarmState.Acknowledged) => AlarmState.Escalated,
             _ => (AlarmState?)null,
@@ -148,7 +150,8 @@ public sealed class AlarmSystem : IDevice, IControllable, IDisposable
         alarm.Last = alarm.Last with { State = to.Value, NurseId = command.NurseId, Timestamp = now, Source = SourceName };
         toPublish.Add(alarm.Last);
 
-        if (alarm.IsEvent && to == AlarmState.Acknowledged)
+        if (to == AlarmState.Cleared) _open.Remove(alarm.Last.AlarmId); // latched alarm acknowledged: done
+        else if (alarm.IsEvent && to == AlarmState.Acknowledged)
         {
             toPublish.Add(alarm.Last with { State = AlarmState.Cleared });
             _open.Remove(alarm.Last.AlarmId);

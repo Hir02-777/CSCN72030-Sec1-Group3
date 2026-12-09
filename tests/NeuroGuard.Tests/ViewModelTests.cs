@@ -239,20 +239,22 @@ public class ViewModelTests
     // ---- Shell navigation ----
 
     [TestMethod]
-    public void Navigation_OverviewAndControlsAreReal_OthersArePlaceholders()
+    public void Navigation_ShowsAllFivePages_LogoutIsStillAPlaceholder()
     {
+        using var alarms = new AlarmsViewModel(_bus, _devices, _clock, a => a(), "N001");
         using var controls = new ControlsViewModel(_bus, _devices, _clock, a => a(), "N001");
-        var shell = new MainWindowViewModel(_overview, controls, "N001");
+        using var logs = new LogsViewModel(_bus, _devices, a => a());
+        using var settings = new SettingsViewModel(_bus, Array.Empty<DeviceConfig>(), _devices, "N001", a => a(), null, "test");
+        var shell = new MainWindowViewModel(_overview, alarms, controls, logs, settings, "N001");
         Assert.AreSame(_overview, shell.CurrentPage);
         Assert.AreEqual("Nurse N001", shell.AccountName);
 
-        shell.SelectedIndex = 2;
-        Assert.AreSame(controls, shell.CurrentPage);
-
-        shell.SelectedIndex = 1;
-        var page = (PlaceholderViewModel)shell.CurrentPage;
-        Assert.AreEqual("Alarms", page.Title);
-        Assert.AreEqual("Coming in Sprint 2", page.Message);
+        var pages = new object[] { _overview, alarms, controls, logs, settings };
+        for (var i = 0; i < pages.Length; i++)
+        {
+            shell.SelectedIndex = i;
+            Assert.AreSame(pages[i], shell.CurrentPage);
+        }
 
         shell.LogoutCommand.Execute(null);
         Assert.AreEqual(-1, shell.SelectedIndex);

@@ -81,7 +81,7 @@ public class Sprint2ScenarioRulesTests
         x.Rules.ReportFall("P003", true, Now);
         Assert.AreEqual(1, x.Alarms.Count);
         x.Rules.ReportFall("P003", false, Now);
-        Assert.AreEqual(AlarmState.Cleared, x.Alarms.Last().State);
+        Assert.AreEqual(AlarmState.ResolvedNotAcknowledged, x.Alarms.Last().State, "unacknowledged fall alarm stays latched");
         Assert.AreEqual(x.Alarms[0].AlarmId, x.Alarms[1].AlarmId);
     }
 
