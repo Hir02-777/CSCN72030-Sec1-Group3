@@ -220,6 +220,30 @@ public class LatchingAlarmTests
     }
 
     [TestMethod]
+    public void AcknowledgeAllResolved_AcksEachResolvedAlarm_WithTheNurseId()
+    {
+        using var page = new AlarmsViewModel(_bus, new IDevice[] { _system }, _clock, a => a(), "N001");
+        var commands = new List<ControlCommand>();
+        _bus.Subscribe<ControlCommand>(commands.Add);
+        Assert.IsFalse(page.AcknowledgeAllResolvedCommand.CanExecute(null), "nothing resolved yet");
+
+        Temp(34.5); Temp(36.8); // resolved
+        Hr(135); Hr(80);        // resolved
+        _bus.Publish(new DeviceReading("SPO2-01", "SpO2", "P003", _clock.Now, 80, "%")); // still active: left alone
+        Assert.IsTrue(page.HasResolved);
+        Assert.IsTrue(page.AcknowledgeAllResolvedCommand.CanExecute(null));
+
+        page.AcknowledgeAllResolvedCommand.Execute(null);
+
+        Assert.AreEqual(2, commands.Count);
+        Assert.IsTrue(commands.All(c => c is { DeviceId: "ALM-01", Setting: AlarmSystem.Acknowledge, OldValue: "ResolvedNotAcknowledged", NurseId: "N001" }));
+        Assert.IsTrue(page.Rows.Where(r => r.DeviceId != "SPO2-01").All(r => r.IsCleared && r.NurseText == "N001"));
+        Assert.AreEqual(AlarmState.Active, page.Rows.Single(r => r.DeviceId == "SPO2-01").State);
+        Assert.IsFalse(page.HasResolved);
+        Assert.IsFalse(page.AcknowledgeAllResolvedCommand.CanExecute(null), "disabled again");
+    }
+
+    [TestMethod]
     public void VitalTile_GoesNormalOnResolve_AndAckingTheOldAlarmKeepsANewOne()
     {
         var row = new VitalRowViewModel(new AlarmSystem("HR-01", "P003", new MessageBus()));

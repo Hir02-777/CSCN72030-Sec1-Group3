@@ -88,6 +88,18 @@ public sealed partial class AlarmsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Acknowledge(AlarmItemViewModel item) { if (item.ShowAcknowledge) Send(item, "Acknowledge"); }
 
+    /// <summary>True while an alarm of this session is resolved but not acknowledged (enables "Acknowledge all resolved").</summary>
+    public bool HasResolved => _all.Any(IsResolvedToAcknowledge);
+
+    /// <summary>Acknowledges every resolved-not-acknowledged alarm through the AlarmSystem, one command per alarm, like the row button.</summary>
+    [RelayCommand(CanExecute = nameof(HasResolved))]
+    private void AcknowledgeAllResolved()
+    {
+        foreach (var item in _all.Where(IsResolvedToAcknowledge).ToList()) Send(item, "Acknowledge");
+    }
+
+    private static bool IsResolvedToAcknowledge(AlarmItemViewModel a) => a.IsResolved && a.ShowAcknowledge;
+
     private void Send(AlarmItemViewModel item, string action) =>
         _bus.Publish(item.ActionCommand(_alarmSystemId, action, _nurseId, _clock.Now));
 
@@ -121,6 +133,8 @@ public sealed partial class AlarmsViewModel : ObservableObject, IDisposable
             .ToList());
         OnPropertyChanged(nameof(HasNoRows));
         OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HasResolved));
+        AcknowledgeAllResolvedCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Unsubscribes from the bus.</summary>
