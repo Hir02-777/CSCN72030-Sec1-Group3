@@ -10,7 +10,8 @@ namespace NeuroGuard.Monitoring;
 /// instead: published as <see cref="AlarmState.ResolvedNotAcknowledged"/> so a nurse still sees it, and the AlarmSystem
 /// clears it when it is acknowledged. While it is latched, the same condition (device + limit, e.g. "below 35") breached
 /// again re-activates that alarm (same id, Active again) instead of raising a new one, so a repeating condition stays one row.
-/// Acknowledgements from the MainDashboard are recorded.
+/// Acknowledgements from the MainDashboard are recorded. When <see cref="Limits"/> changes (a new monitoring mode), each
+/// device's last reading is judged again at once with the new table, so the alarm state does not wait for the next reading.
 /// </summary>
 public sealed class AlertManager : IDisposable
 {
@@ -27,6 +28,7 @@ public sealed class AlertManager : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, AlarmMessage> _current = new(); // DeviceId → current alarm
     private readonly Dictionary<(string DeviceId, string Limit), AlarmMessage> _latched = new(); // resolved, not acknowledged yet
+    private readonly Dictionary<string, DeviceReading> _last = new(); // DeviceId → last reading, judged again when the limits change
     private readonly IDisposable[] _subscriptions;
     private IReadOnlyDictionary<string, AlarmLimits> _limits;
 
@@ -42,11 +44,20 @@ public sealed class AlertManager : IDisposable
         };
     }
 
-    /// <summary>Limits table keyed by device type. Sprint 2 monitoring modes swap it.</summary>
+    /// <summary>
+    /// Limits table keyed by device type. Monitoring modes swap it; setting it judges every device's last reading again
+    /// with the new table and publishes the resulting changes (e.g. an Alarm that is only a Warning in the new mode).
+    /// </summary>
     public IReadOnlyDictionary<string, AlarmLimits> Limits
     {
         get => Volatile.Read(ref _limits);
-        set => Volatile.Write(ref _limits, value ?? throw new ArgumentNullException(nameof(value)));
+        set
+        {
+            Volatile.Write(ref _limits, value ?? throw new ArgumentNullException(nameof(value)));
+            DeviceReading[] last;
+            lock (_gate) last = _last.Values.ToArray();
+            foreach (var reading in last) Evaluate(reading, again: true);
+        }
     }
 
     /// <summary>Snapshot of alarms whose limit is still crossed, Active or Acknowledged (latched alarms are followed by the AlarmSystem).</summary>
@@ -55,16 +66,22 @@ public sealed class AlertManager : IDisposable
         get { lock (_gate) return _current.Values.ToList(); }
     }
 
-    private void OnReading(DeviceReading reading)
-    {
-        if (!Limits.TryGetValue(reading.DeviceType, out var limits)) return;
+    private void OnReading(DeviceReading reading) => Evaluate(reading, again: false);
 
-        var status = limits.Classify(reading.Value);
-        var limit = limits.CrossedLimit(reading.Value);
+    // again = judging a stored reading after the limits changed; skipped if a newer reading arrived meanwhile.
+    private void Evaluate(DeviceReading reading, bool again)
+    {
         var toPublish = new List<AlarmMessage>(2);
 
         lock (_gate)
         {
+            if (!again) _last[reading.DeviceId] = reading;
+            else if (!_last.TryGetValue(reading.DeviceId, out var latest) || !ReferenceEquals(latest, reading)) return;
+
+            if (!Limits.TryGetValue(reading.DeviceType, out var limits)) return;
+            var status = limits.Classify(reading.Value);
+            var limit = limits.CrossedLimit(reading.Value);
+
             _current.TryGetValue(reading.DeviceId, out var existing);
             if (existing is not null && existing.Limit == limit) return; // same alarm still active: no duplicate
 
