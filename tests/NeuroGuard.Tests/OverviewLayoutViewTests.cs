@@ -20,13 +20,7 @@ namespace NeuroGuard.Tests;
 [TestClass]
 public class OverviewLayoutViewTests
 {
-    private static HeadlessUnitTestSession _session = null!;
-
-    [ClassInitialize]
-    public static void Start(TestContext _) => _session = HeadlessUnitTestSession.StartNew(typeof(ModeSelectorViewTests));
-
-    [ClassCleanup]
-    public static void Stop() => _session.Dispose();
+    private static HeadlessUnitTestSession _session => HeadlessSession.Current;
 
     [DataTestMethod]
     [DataRow(1280, 800, 0, DisplayName = "no alarms")]

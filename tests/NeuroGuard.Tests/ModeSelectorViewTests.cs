@@ -19,17 +19,11 @@ namespace NeuroGuard.Tests;
 [TestClass]
 public class ModeSelectorViewTests
 {
-    private static HeadlessUnitTestSession _session = null!;
+    private static HeadlessUnitTestSession _session => HeadlessSession.Current;
 
     /// <summary>Headless app with the real styles and fonts.</summary>
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<NeuroGuard.App.App>().UseSkia().WithInterFont()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
-
-    [ClassInitialize]
-    public static void Start(TestContext _) => _session = HeadlessUnitTestSession.StartNew(typeof(ModeSelectorViewTests));
-
-    [ClassCleanup]
-    public static void Stop() => _session.Dispose();
 
     [TestMethod]
     public void ClickingChip_ThenAcute_OpensConfirmation_AndConfirmPublishesModeChange()
