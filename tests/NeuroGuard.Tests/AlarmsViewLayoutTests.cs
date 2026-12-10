@@ -19,13 +19,7 @@ namespace NeuroGuard.Tests;
 [TestClass]
 public class AlarmsViewLayoutTests
 {
-    private static HeadlessUnitTestSession _session = null!;
-
-    [ClassInitialize]
-    public static void Start(TestContext _) => _session = HeadlessUnitTestSession.StartNew(typeof(ModeSelectorViewTests));
-
-    [ClassCleanup]
-    public static void Stop() => _session.Dispose();
+    private static HeadlessUnitTestSession _session => HeadlessSession.Current;
 
     private static IReadOnlyList<IDevice> Devices(MessageBus bus, FixedClock clock) =>
         new DeviceFactory(bus, clock).CreateAll(Path.Combine(AppContext.BaseDirectory, "data", "devices.json"));
