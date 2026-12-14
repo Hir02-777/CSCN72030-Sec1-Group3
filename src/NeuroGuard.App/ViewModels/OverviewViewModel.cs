@@ -50,8 +50,6 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         BloodPressure = Row("BloodPressure");
         SpO2 = Row("SpO2");
         Temperature = Row("Thermometer");
-        // These four limits are shared across modes. Heart rate has its own card.
-        ModeLimits = LimitRowViewModel.ForDraftLimits();
         CerebralBloodFlow = Row("CerebralBloodFlow");
         Motion = Row("Motion");
         HandFunction = Row("HandFunction");
@@ -69,6 +67,16 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
                 {
                     HeartRateLimits = profile.Limits["HeartRate"];
                     Mode = profile.Name;
+                });
+            }),
+            bus.Subscribe<AlertLimitsMessage>(m =>
+            {
+                if (m.PatientId != _patientId) return;
+                _post(() =>
+                {
+                    HeartRateLimits = m.Limits["HeartRate"];
+                    ModeLimits = LimitRowViewModel.For(m.Limits);
+                    _customVitals = m.CustomVitals;
                 });
             }),
             bus.Subscribe<DeviceReading>(r => _post(() => OnReading(r))),
@@ -122,7 +130,10 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
     public VitalRowViewModel? SpO2 { get; }
 
     /// <summary>Read-only limits per vital for the "Limits in this mode" card.</summary>
-    public IReadOnlyList<LimitRowViewModel> ModeLimits { get; }
+    [ObservableProperty]
+    private IReadOnlyList<LimitRowViewModel> _modeLimits = LimitRowViewModel.ForDraftLimits(); // heart rate has its own card
+
+    private IReadOnlyList<string> _customVitals = Array.Empty<string>();
 
     /// <summary>Body temperature row, if a thermometer is attached.</summary>
     public VitalRowViewModel? Temperature { get; }
@@ -324,7 +335,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         if (mode == Mode || !Modes.Contains(mode)) return;
         var old = Mode;
         Pending = new ConfirmationViewModel("Change monitoring mode", $"Bed 3 · Patient {_patientId}", old, mode,
-            $"Sent as Nurse {_nurseId}",
+            (_customVitals.Count > 0 ? $"Custom limits will be reset: {string.Join(", ", _customVitals)} · " : "") + $"Sent as Nurse {_nurseId}",
             onConfirm: () =>
             {
                 Pending = null;
