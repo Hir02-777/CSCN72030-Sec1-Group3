@@ -19,6 +19,8 @@ data/devices.json → DeviceFactory → devices (each replays its CSV)
 ## Devices
 
 All devices are listed in [`data/devices.json`](data/devices.json) and created by the `DeviceFactory`.
+Entries of type `Bed` are the beds of the Ward page. A bed whose patient has devices is live; the others are demo beds that show
+the fixed `mode` and `status` (`Normal`, `Warning`, `Alarm`) of their entry.
 Types that are not merged yet are registered but skipped at start-up with a warning on the console.
 
 | Id | Type | Class | Data | Unit | Control (allowed values) | Status |
@@ -97,7 +99,7 @@ In both cases `data/*.csv` ships next to the app and `neuroguard.db` is created 
 | `src/NeuroGuard.Devices` | `SensorBase` (looped CSV replay), `ControllableSensor`, the simulated devices, `AlarmSystem` and `DeviceFactory` |
 | `src/NeuroGuard.Monitoring` | `AlarmLimits`, `DraftLimits` table, `AlertManager` |
 | `src/NeuroGuard.Data` | `DatabaseLogger` – the only class that touches SQLite |
-| `src/NeuroGuard.App` | Avalonia MainDashboard: `ViewModels/`, `Views/` (Overview, Controls, confirmation dialog), `Controls/` (RangeBar, TrendChart), `Styles/` (Theme tokens, icons, control styles) and the composition root (`App.axaml.cs`) |
+| `src/NeuroGuard.App` | Avalonia MainDashboard: `ViewModels/`, `Views/` (Ward, Overview, Controls, confirmation dialog), `Controls/` (RangeBar, TrendChart), `Styles/` (Theme tokens, icons, control styles) and the composition root (`App.axaml.cs`) |
 | `tests/NeuroGuard.Tests` | MSTest unit and integration tests |
 | `data/` | `devices.json` and the simulated CSV data |
 | `docs/` | Sprint notes, test procedures and UX trials |

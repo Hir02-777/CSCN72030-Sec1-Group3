@@ -38,7 +38,8 @@ public class OverviewLayoutViewTests
             using var logs = new LogsViewModel(bus, devices, a => a());
             using var settings = new SettingsViewModel(bus, DeviceFactory.ReadConfig(Path.Combine(AppContext.BaseDirectory, "data", "devices.json")),
                 devices, "N001", a => a(), null, "test");
-            var shell = new MainWindowViewModel(overview, alarmsPage, controls, logs, settings, "N001");
+            using var ward = new WardViewModel(bus, DeviceFactory.ReadBeds(Path.Combine(AppContext.BaseDirectory, "data", "devices.json")), devices, a => a());
+            var shell = new MainWindowViewModel(ward, overview, alarmsPage, controls, logs, settings, "N001");
             for (var i = 0; i < alarms; i++)
                 bus.Publish(new AlarmMessage(Guid.NewGuid(), "HR-01", "P003", 135, "above 130", AlarmSeverity.Alarm, AlarmState.Active,
                     null, clock.Now, $"Heart rate 135 bpm, above 130 (#{i})", "AlertManager"));
@@ -73,7 +74,7 @@ public class OverviewLayoutViewTests
                 }
 
                 // Every sidebar page shows its real view; the Alarms and Logs tables stay inside the window and scroll in their card.
-                var expected = new[] { typeof(OverviewView), typeof(AlarmsView), typeof(ControlsView), typeof(LogsView), typeof(SettingsView) };
+                var expected = new[] { typeof(WardView), typeof(OverviewView), typeof(AlarmsView), typeof(ControlsView), typeof(LogsView), typeof(SettingsView) };
                 for (var index = 0; index < expected.Length; index++)
                 {
                     shell.SelectedIndex = index;

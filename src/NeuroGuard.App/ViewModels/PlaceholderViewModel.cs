@@ -1,6 +1,6 @@
 namespace NeuroGuard.App.ViewModels;
 
-/// <summary>A page that is not built yet (only Logout now).</summary>
+/// <summary>A page that is not built yet (Logout, and beds without devices).</summary>
 /// <param name="Title">Page title shown above the message.</param>
 public sealed record PlaceholderViewModel(string Title)
 {

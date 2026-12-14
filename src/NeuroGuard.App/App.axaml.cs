@@ -49,7 +49,8 @@ public partial class App : Application
             var controls = new ControlsViewModel(bus, devices, SystemClock.Instance, post, NurseId);
             var logs = new LogsViewModel(bus, devices, post, history);
             var settings = new SettingsViewModel(bus, DeviceFactory.ReadConfig(configPath), devices, NurseId, post, history, version);
-            var window = new MainWindow { DataContext = new MainWindowViewModel(overview, alarms, controls, logs, settings, NurseId) };
+            var ward = new WardViewModel(bus, DeviceFactory.ReadBeds(configPath), devices, post);
+            var window = new MainWindow { DataContext = new MainWindowViewModel(ward, overview, alarms, controls, logs, settings, NurseId) };
             window.Opened += (_, _) => { foreach (var d in devices) d.Start(MonitoringModes.Default.ReadInterval); };
             desktop.MainWindow = window;
             desktop.Exit += (_, _) =>
@@ -57,6 +58,7 @@ public partial class App : Application
                 session.Dispose();
                 foreach (var d in devices) { d.Stop(); (d as IDisposable)?.Dispose(); }
                 clockTimer.Stop();
+                ward.Dispose();
                 overview.Dispose();
                 alarms.Dispose();
                 controls.Dispose();
