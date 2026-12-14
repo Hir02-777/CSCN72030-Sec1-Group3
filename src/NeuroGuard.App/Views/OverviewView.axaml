@@ -108,7 +108,7 @@
         <RowDefinition Height="16" />
         <RowDefinition Height="*" MinHeight="190" />
       </Grid.RowDefinitions>
-      <!-- a) Vital Signs: two columns of tiles (vitals left, neuro and mobility right); Temperature spans the last row -->
+      <!-- a) Vital Signs: two columns of tiles (vitals left, neuro and mobility right); Temperature and Location share the last row -->
       <Border Grid.ColumnSpan="3" Classes="card">
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Classes="cardTitle" Text="Vital Signs" Margin="0,0,0,12" />
@@ -133,7 +133,7 @@
                 <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Droplet}" /></Border>
               </Grid>
             </Border>
-            <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Classes="row">
+            <Border Grid.Row="6" Grid.Column="0" Classes="row">
               <Grid ColumnDefinitions="*,Auto">
                 <ContentControl Content="{Binding Temperature}" ContentTemplate="{StaticResource VitalRowTemplate}" />
                 <Border Grid.Column="1" Classes="tile red"><PathIcon Data="{StaticResource Icon.Thermometer}" /></Border>
@@ -170,6 +170,19 @@
                     </Flyout>
                   </Button.Flyout>
                 </Button>
+              </Grid>
+            </Border>
+            <Border Grid.Row="6" Grid.Column="2" Classes="row">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <ContentControl Content="{Binding Location}" ContentTemplate="{StaticResource VitalRowTemplate}" />
+                <Border Grid.Column="1" Classes="tile blue"><PathIcon Data="{StaticResource Icon.Hourglass}" /></Border>
+                <!-- US-9: time spent in this location, and the treatment start that ends the 60-minute warning -->
+                <TextBlock Grid.Row="1" Classes="caption" Text="{Binding Location.DetailText}" VerticalAlignment="Center" />
+                <Panel Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Right">
+                  <Button Classes="secondary" Padding="8,2" Content="Record treatment start" Command="{Binding RecordTreatmentStartCommand}"
+                          IsVisible="{Binding !TreatmentStarted}" />
+                  <TextBlock Classes="caption" Text="Treatment started" IsVisible="{Binding TreatmentStarted}" />
+                </Panel>
               </Grid>
             </Border>
           </Grid>

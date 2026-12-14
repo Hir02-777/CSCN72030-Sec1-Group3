@@ -68,3 +68,15 @@ public sealed record ModeChangeMessage(
     /// <inheritdoc />
     public string Source => NurseId;
 }
+
+/// <summary>The patient's location tag reporting a different place than before.</summary>
+public sealed record LocationChangeMessage(
+    string DeviceId,
+    string PatientId,
+    string OldLocation,
+    string NewLocation,
+    DateTime Timestamp) : IMessage
+{
+    /// <inheritdoc />
+    public string Source => DeviceId;
+}

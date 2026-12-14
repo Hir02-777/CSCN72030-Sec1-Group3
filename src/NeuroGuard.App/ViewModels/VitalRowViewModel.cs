@@ -13,23 +13,33 @@ public sealed partial class VitalRowViewModel : ObservableObject
     public VitalRowViewModel(IDevice device)
     {
         DeviceId = device.Id;
-        Label = device.Name;
+        _label = device.Name;
         _isMotion = device.DeviceType == "Motion";
         _isHand = device.DeviceType == "HandFunction";
-        Unit = _isMotion ? "" : device.Unit; // the state word needs no unit
+        _isLocation = device.DeviceType == "LocationTag";
+        Unit = _isMotion ? "" : _isLocation ? "min since stroke alert" : device.Unit; // the state word needs no unit
     }
 
     private readonly bool _isMotion;
     private readonly bool _isHand;
+    private readonly bool _isLocation;
+    private string? _place;
+    private double _arrived; // minutes since the stroke alert when the patient got to _place
+    private double _minutes;
 
     /// <summary>Device this row shows.</summary>
     public string DeviceId { get; }
 
-    /// <summary>Row label, e.g. "Heart Rate".</summary>
-    public string Label { get; }
+    /// <summary>Row label, e.g. "Heart Rate" or "Location: CT scan".</summary>
+    [ObservableProperty]
+    private string _label;
 
     /// <summary>Unit shown next to the value.</summary>
     public string Unit { get; }
+
+    /// <summary>Extra line of the location tile, e.g. "20 min here".</summary>
+    [ObservableProperty]
+    private string _detailText = "";
 
     /// <summary>Latest value, e.g. "82" or "186/94"; "--" before the first reading.</summary>
     [ObservableProperty]
@@ -76,6 +86,13 @@ public sealed partial class VitalRowViewModel : ObservableObject
             : reading.DisplayValue;
         if (_isHand && reading.SecondaryValue is { } previous)
             PreviousText = string.Create(CultureInfo.InvariantCulture, $"previous {previous:0.##}");
+        if (!_isLocation) return;
+        // A new place, or a timer that went back (new stroke alert), restarts the time spent there.
+        if (reading.TextValue != _place || reading.Value < _minutes) _arrived = reading.Value;
+        _place = reading.TextValue;
+        _minutes = reading.Value;
+        Label = $"Location: {_place}";
+        DetailText = string.Create(CultureInfo.InvariantCulture, $"{_minutes - _arrived:0.##} min here");
     }
 
     private Guid? _alarmId; // alarm currently setting the status

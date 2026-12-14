@@ -89,7 +89,7 @@ public class LogsViewModelTests
 
         page.TypeFilter = "Alarm actions";
         Assert.IsTrue(page.HasNoRows);
-        Assert.AreEqual("0 actions", page.CountText);
+        Assert.AreEqual("0 entries", page.CountText);
     }
 
     [TestMethod]

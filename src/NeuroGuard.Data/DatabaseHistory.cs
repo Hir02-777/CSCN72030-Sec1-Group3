@@ -15,7 +15,7 @@ public sealed class DatabaseHistory
     public const int DefaultLimit = 500;
 
     /// <summary>Tables counted by <see cref="RowCounts"/>, in display order.</summary>
-    public static readonly IReadOnlyList<string> Tables = new[] { "Devices", "Readings", "Alarms", "ControlActions", "ModeChanges" };
+    public static readonly IReadOnlyList<string> Tables = new[] { "Devices", "Readings", "Alarms", "ControlActions", "ModeChanges", "LocationChanges" };
 
     /// <summary>Reads the database at <paramref name="databasePath"/>.</summary>
     public DatabaseHistory(string databasePath)
@@ -47,6 +47,13 @@ public sealed class DatabaseHistory
         SELECT PatientId, OldMode, NewMode, NurseId, Timestamp
         FROM ModeChanges ORDER BY Id DESC LIMIT $limit;
         """, limit, r => new ModeChangeMessage(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
+            Time(r.GetString(4))));
+
+    /// <summary>The newest <paramref name="limit"/> patient location changes, oldest first.</summary>
+    public IReadOnlyList<LocationChangeMessage> LocationChanges(int limit = DefaultLimit) => Query("""
+        SELECT DeviceId, PatientId, OldLocation, NewLocation, Timestamp
+        FROM LocationChanges ORDER BY Id DESC LIMIT $limit;
+        """, limit, r => new LocationChangeMessage(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
             Time(r.GetString(4))));
 
     /// <summary>Number of rows in each of <see cref="Tables"/>; all zero when the file does not exist yet.</summary>

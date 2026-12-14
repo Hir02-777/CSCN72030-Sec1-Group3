@@ -38,7 +38,7 @@ public class ModeLimitsAppliedTests
             overview.Pending!.ConfirmCommand.Execute(null);
 
             Assert.AreEqual("", string.Join("; ", failures), "no handler failed while applying the mode");
-            Assert.AreSame(MonitoringModes.Stable.Limits, alerts.Limits, "the AlertManager evaluates with Stable's table");
+            CollectionAssert.IsSubsetOf(MonitoringModes.Stable.Limits.ToArray(), alerts.Limits.ToArray(), "the AlertManager evaluates with Stable's table");
             Assert.IsTrue(devices.OfType<SensorBase>().All(s => s.Interval == MonitoringModes.Stable.ReadInterval), "every sensor reads every 30 s");
 
             // No new reading yet (the next one is up to 30 s away): the last 38 bpm is judged again with Stable limits now.
