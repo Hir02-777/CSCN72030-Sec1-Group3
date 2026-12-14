@@ -1,4 +1,8 @@
 [
+  { "id": "Bed 1",    "type": "Bed",               "patientId": "P001", "mode": "Acute",  "status": "Normal" },
+  { "id": "Bed 2",    "type": "Bed",               "patientId": "P002", "mode": "Stable", "status": "Warning" },
+  { "id": "Bed 3",    "type": "Bed",               "patientId": "P003" },
+  { "id": "Bed 4",    "type": "Bed",               "patientId": "P004", "mode": "Stable", "status": "Normal" },
   { "id": "HR-01",    "type": "HeartRate",         "patientId": "P003", "csv": "heart_rate.csv" },
   { "id": "BP-01",    "type": "BloodPressure",     "patientId": "P003", "csv": "blood_pressure.csv" },
   { "id": "OX-01",    "type": "SpO2",              "patientId": "P003", "csv": "spo2.csv" },

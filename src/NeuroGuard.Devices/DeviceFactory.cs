@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
 using NeuroGuard.Core.Time;
@@ -7,6 +8,9 @@ namespace NeuroGuard.Devices;
 
 /// <summary>One entry of <c>data/devices.json</c>. <see cref="Csv"/> is relative to the JSON file and may be null for devices without data.</summary>
 public sealed record DeviceConfig(string Id, string Type, string PatientId, string? Csv);
+
+/// <summary>One bed of <c>data/devices.json</c> (type "Bed"). <see cref="Mode"/> and <see cref="Status"/> are only used for a bed without devices.</summary>
+public sealed record BedConfig(string Id, string Type, string PatientId, string? Mode, DeviceStatus Status);
 
 /// <summary>
 /// Creates every device listed in <c>devices.json</c> on the injected bus. An unknown type throws.
@@ -38,7 +42,13 @@ public sealed class DeviceFactory
     {
     };
 
-    private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private const string BedType = "Bed";
 
     private readonly IMessageBus _bus;
     private readonly IClock _clock;
@@ -58,19 +68,40 @@ public sealed class DeviceFactory
     /// <summary>Types registered but not built yet (skipped at runtime).</summary>
     public static IReadOnlyCollection<string> PendingTypes => Pending.Keys;
 
-    /// <summary>Reads the entries of <paramref name="configPath"/> without creating any device.</summary>
+    /// <summary>Reads the device entries of <paramref name="configPath"/> (not the beds) without creating any device.</summary>
     /// <exception cref="InvalidDataException">The file is not a JSON list of devices.</exception>
-    public static IReadOnlyList<DeviceConfig> ReadConfig(string configPath)
+    public static IReadOnlyList<DeviceConfig> ReadConfig(string configPath) =>
+        Read<DeviceConfig>(configPath).Where(c => c?.Type != BedType).ToArray();
+
+    private static T[] Read<T>(string configPath)
     {
         try
         {
-            return JsonSerializer.Deserialize<DeviceConfig[]>(File.ReadAllText(configPath), Json)
+            return JsonSerializer.Deserialize<T[]>(File.ReadAllText(configPath), Json)
                 ?? throw new InvalidDataException($"{configPath}: expected a list of devices.");
         }
         catch (JsonException ex)
         {
             throw new InvalidDataException($"{configPath}: not valid device JSON ({ex.Message})", ex);
         }
+    }
+
+    /// <summary>Reads the beds of <paramref name="configPath"/>, in file order.</summary>
+    /// <exception cref="InvalidDataException">The file is malformed, a bed is incomplete, a patient is in two beds or has devices but no bed.</exception>
+    public static IReadOnlyList<BedConfig> ReadBeds(string configPath)
+    {
+        var beds = Read<BedConfig>(configPath).Where(b => b?.Type == BedType).ToArray();
+        var patients = new HashSet<string>();
+        foreach (var bed in beds)
+        {
+            if (string.IsNullOrWhiteSpace(bed.Id) || string.IsNullOrWhiteSpace(bed.PatientId))
+                throw new InvalidDataException($"{configPath}: every bed needs id and patientId.");
+            if (!patients.Add(bed.PatientId)) throw new InvalidDataException($"{configPath}: patient {bed.PatientId} is in two beds.");
+        }
+        // A monitored patient missing from the ward page would go unnoticed.
+        if (ReadConfig(configPath).FirstOrDefault(d => !patients.Contains(d.PatientId)) is { } device)
+            throw new InvalidDataException($"{configPath}: patient {device.PatientId} has devices but no bed.");
+        return beds;
     }
 
     /// <summary>Reads <paramref name="configPath"/> and creates every device it lists, skipping pending types.</summary>

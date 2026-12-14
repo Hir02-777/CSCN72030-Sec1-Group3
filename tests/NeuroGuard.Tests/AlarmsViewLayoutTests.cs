@@ -50,7 +50,8 @@ public class AlarmsViewLayoutTests
             using var logs = new LogsViewModel(bus, devices, a => a());
             using var settings = new SettingsViewModel(bus, DeviceFactory.ReadConfig(Path.Combine(AppContext.BaseDirectory, "data", "devices.json")),
                 devices, "N001", a => a(), null, "test");
-            var shell = new MainWindowViewModel(overview, alarmsPage, controls, logs, settings, "N001") { SelectedIndex = 1 };
+            using var ward = new WardViewModel(bus, DeviceFactory.ReadBeds(Path.Combine(AppContext.BaseDirectory, "data", "devices.json")), devices, a => a());
+            var shell = new MainWindowViewModel(ward, overview, alarmsPage, controls, logs, settings, "N001") { SelectedIndex = 2 };
             PublishAlarms(bus, clock);
             var window = new MainWindow { Width = width, Height = height, DataContext = shell };
             window.Show();

@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:NeuroGuard.App.ViewModels"
+             x:Class="NeuroGuard.App.Views.WardView"
+             x:DataType="vm:WardViewModel">
+  <UserControl.Styles>
+    <!-- The whole card is one button -->
+    <Style Selector="Button.bed">
+      <Setter Property="Background" Value="{StaticResource Brush.Surface}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+      <Setter Property="Padding" Value="{StaticResource Padding.Card}" />
+      <Setter Property="Margin" Value="0,0,16,16" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.bed:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Brush.Hover}" />
+    </Style>
+    <Style Selector="Button.bed.alarm">
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Alarm}" />
+    </Style>
+    <Style Selector="Button.bed.alarm:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{StaticResource Brush.Alarm}" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer>
+    <StackPanel Margin="{StaticResource Padding.Page}" Spacing="16">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="pageTitle" Text="{Binding Title}" />
+        <TextBlock Classes="secondary" Text="{Binding Subtitle}" />
+      </StackPanel>
+      <ItemsControl ItemsSource="{Binding Beds}" Margin="0,0,-16,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BedCardViewModel">
+            <Button Classes="bed" Classes.alarm="{Binding IsAlarm}"
+                    Command="{Binding $parent[ItemsControl].((vm:WardViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}"
+                    AutomationProperties.Name="{Binding Summary}">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="cardTitle" Text="{Binding Name}" VerticalAlignment="Center" />
+                  <Border Grid.Column="1" Classes="pill" Classes.warning="{Binding IsWarning}" Classes.alarm="{Binding IsAlarm}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                      <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding IsNormal}" />
+                      <PathIcon Data="{StaticResource Icon.Alert}" IsVisible="{Binding IsWarning}" />
+                      <PathIcon Data="{StaticResource Icon.AlertCircle}" IsVisible="{Binding IsAlarm}" />
+                      <TextBlock Text="{Binding StatusText}" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding PatientId, StringFormat='Patient {0}'}" FontWeight="SemiBold" />
+                  <TextBlock Classes="secondary" Text="{Binding Mode, StringFormat='{}{0} mode'}" />
+                </StackPanel>
+                <TextBlock Classes="caption" Text="{Binding SourceText}" />
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

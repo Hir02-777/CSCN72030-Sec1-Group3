@@ -6,6 +6,7 @@
         x:DataType="vm:MainWindowViewModel"
         Title="NeuroGuard Ward" Width="1280" Height="800" MinWidth="1200" MinHeight="760">
   <Window.DataTemplates>
+    <DataTemplate DataType="vm:WardViewModel"><views:WardView /></DataTemplate>
     <DataTemplate DataType="vm:OverviewViewModel"><views:OverviewView /></DataTemplate>
     <DataTemplate DataType="vm:AlarmsViewModel"><views:AlarmsView /></DataTemplate>
     <DataTemplate DataType="vm:ControlsViewModel"><views:ControlsView /></DataTemplate>
@@ -39,6 +40,9 @@
         </StackPanel>
 
         <ListBox Classes="nav" SelectedIndex="{Binding SelectedIndex}">
+          <ListBoxItem>
+            <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource Icon.Bed}" /><TextBlock Text="Ward" /></StackPanel>
+          </ListBoxItem>
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="10"><PathIcon Data="{StaticResource Icon.Grid}" /><TextBlock Text="Overview" /></StackPanel>
           </ListBoxItem>
