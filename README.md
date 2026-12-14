@@ -38,6 +38,8 @@ Types that are not merged yet are registered but skipped at start-up with a warn
 | LIGHT-01 | RoomLight | `RoomLight` | `room_light.csv` | % | `BrightnessPercent` (0-100) | Sprint 2 (S2-06) |
 
 Alarm limits for the vital signs are in `src/NeuroGuard.Monitoring/DraftLimits.cs` (draft values, team to confirm).
+On Settings a nurse can change the limits of a vital for this patient (US-8): confirmed in a dialog, logged, and reset to the
+mode's defaults when the monitoring mode changes.
 `Sprint2ScenarioRules` adds the scenario limits in every mode: IV blocked (Alarm), IV volume left (Warning below 25 %,
 Alarm below 10 %, draft) and the door-to-needle timer (Warning past 60 minutes since the stroke alert until a treatment
 start is recorded). Location changes are saved in the `LocationChanges` table and listed on the Logs page.

@@ -7,11 +7,13 @@ namespace NeuroGuard.App.ViewModels;
 public sealed record LimitRowViewModel(string Name, string Unit, string WarnText, string AlarmText)
 {
     /// <summary>
-    /// Rows for SpO2, systolic BP, temperature and brain blood flow, shown on the Overview and Settings pages.
-    /// shortcut: reads the draft table; once modes swap AlertManager.Limits (PR #8), build these rows from the mode's table.
+    /// Rows for SpO2, systolic BP, temperature and brain blood flow of <paramref name="limits"/>, shown on the Overview and Settings pages.
     /// </summary>
-    public static IReadOnlyList<LimitRowViewModel> ForDraftLimits() =>
-        new[] { "SpO2", "BloodPressure", "Thermometer", "CerebralBloodFlow" }.Select(type => From(DraftLimits.Table[type])).ToArray();
+    public static IReadOnlyList<LimitRowViewModel> For(IReadOnlyDictionary<string, AlarmLimits> limits) =>
+        new[] { "SpO2", "BloodPressure", "Thermometer", "CerebralBloodFlow" }.Select(type => From(limits[type])).ToArray();
+
+    /// <summary>The same rows with the default limits.</summary>
+    public static IReadOnlyList<LimitRowViewModel> ForDraftLimits() => For(DraftLimits.Table);
 
     /// <summary>Builds the row from the limits the AlertManager uses; texts say when the level triggers.</summary>
     public static LimitRowViewModel From(AlarmLimits limits) =>

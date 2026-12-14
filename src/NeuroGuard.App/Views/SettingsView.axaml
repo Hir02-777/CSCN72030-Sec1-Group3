@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:NeuroGuard.App.ViewModels"
+             xmlns:views="using:NeuroGuard.App.Views"
              x:Class="NeuroGuard.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
   <UserControl.Styles>
@@ -9,7 +10,8 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- Read-only page: plain stacked cards, like Controls; no star rows, so the page ScrollViewer is safe here -->
+  <!-- Plain stacked cards, like Controls; no star rows, so the page ScrollViewer is safe here -->
+  <Panel>
   <ScrollViewer>
     <StackPanel Margin="{StaticResource Padding.Page}" Spacing="16">
       <StackPanel Spacing="2">
@@ -154,43 +156,90 @@
           </Border>
         </StackPanel>
 
-        <!-- Devices from devices.json -->
-        <Border Grid.Column="2" Classes="card" VerticalAlignment="Top">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="cardTitle" Text="Devices" />
-              <TextBlock Grid.Column="1" Classes="caption" Text="{Binding DevicesSummary}" VerticalAlignment="Center" />
-            </Grid>
-            <Grid Classes="tableRow" ColumnDefinitions="90,*,100" Margin="12,0">
-              <TextBlock Classes="caption" Text="ID" />
-              <TextBlock Grid.Column="1" Classes="caption" Text="Type" />
-              <TextBlock Grid.Column="2" Classes="caption" Text="Status" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding DevicesTable}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:DeviceRowViewModel">
-                  <Border Classes="row" Padding="12,6">
-                    <Grid Classes="tableRow" ColumnDefinitions="90,*,100">
-                      <TextBlock FontWeight="SemiBold" Text="{Binding Id}" />
-                      <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Type}" />
-                      <Border Grid.Column="2" Classes="pill" Classes.warning="{Binding IsPending}" Classes.neutral="{Binding IsStopped}">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                          <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding IsRunning}" />
-                          <PathIcon Data="{StaticResource Icon.Hourglass}" IsVisible="{Binding IsPending}" />
-                          <TextBlock Text="{Binding Status}" />
-                        </StackPanel>
-                      </Border>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
+        <StackPanel Grid.Column="2" Spacing="16">
+          <!-- Alert-limit editor (US-8) -->
+          <Border Classes="card" DataContext="{Binding LimitEditor}" x:DataType="vm:LimitEditorViewModel">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="cardTitle" Text="Edit alert limits" />
+                  <TextBlock Classes="caption" Text="For this patient, until the monitoring mode changes" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" Width="160" ItemsSource="{Binding Vitals}" SelectedItem="{Binding Selected}"
+                          DisplayMemberBinding="{Binding Name, DataType=vm:EditableVital}" AutomationProperties.Name="Vital to edit" />
+              </Grid>
+              <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,8,Auto">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="caption" Text="Alarm low" />
+                  <NumericUpDown Value="{Binding AlarmLow}" Increment="{Binding Increment}" FormatString="0.##" AutomationProperties.Name="Alarm low" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="4">
+                  <TextBlock Classes="caption" Text="Warn low" />
+                  <NumericUpDown Value="{Binding WarnLow}" Increment="{Binding Increment}" FormatString="0.##" AutomationProperties.Name="Warn low" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding HasHigh}">
+                  <TextBlock Classes="caption" Text="Warn high" />
+                  <NumericUpDown Value="{Binding WarnHigh}" Increment="{Binding Increment}" FormatString="0.##" AutomationProperties.Name="Warn high" />
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="2" Spacing="4" IsVisible="{Binding HasHigh}">
+                  <TextBlock Classes="caption" Text="Alarm high" />
+                  <NumericUpDown Value="{Binding AlarmHigh}" Increment="{Binding Increment}" FormatString="0.##" AutomationProperties.Name="Alarm high" />
+                </StackPanel>
+              </Grid>
+              <Border Classes="inlineError" IsVisible="{Binding HasError}">
+                <Grid ColumnDefinitions="Auto,*">
+                  <PathIcon Data="{StaticResource Icon.AlertCircle}" Margin="0,1,8,0" VerticalAlignment="Top" />
+                  <TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" />
+                </Grid>
+              </Border>
+              <Button Classes="primary" HorizontalAlignment="Right" Command="{Binding SaveCommand}" Content="Save limits" />
+            </StackPanel>
+          </Border>
+
+          <!-- Devices from devices.json -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="cardTitle" Text="Devices" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding DevicesSummary}" VerticalAlignment="Center" />
+              </Grid>
+              <Grid Classes="tableRow" ColumnDefinitions="90,*,100" Margin="12,0">
+                <TextBlock Classes="caption" Text="ID" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="Type" />
+                <TextBlock Grid.Column="2" Classes="caption" Text="Status" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding DevicesTable}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DeviceRowViewModel">
+                    <Border Classes="row" Padding="12,6">
+                      <Grid Classes="tableRow" ColumnDefinitions="90,*,100">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Id}" />
+                        <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Type}" />
+                        <Border Grid.Column="2" Classes="pill" Classes.warning="{Binding IsPending}" Classes.neutral="{Binding IsStopped}">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <PathIcon Data="{StaticResource Icon.CheckCircle}" IsVisible="{Binding IsRunning}" />
+                            <PathIcon Data="{StaticResource Icon.Hourglass}" IsVisible="{Binding IsPending}" />
+                            <TextBlock Text="{Binding Status}" />
+                          </StackPanel>
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
       </Grid>
     </StackPanel>
   </ScrollViewer>
+
+  <!-- Confirmation dialog for a limit change -->
+  <Panel IsVisible="{Binding LimitEditor.HasPending}">
+    <views:ConfirmDialog DataContext="{Binding LimitEditor.Pending}" />
+  </Panel>
+  </Panel>
 </UserControl>

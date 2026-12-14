@@ -36,5 +36,33 @@ public sealed record AlarmLimits(
         return (DeviceStatus.Normal, null);
     }
 
-    private static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+    /// <summary>These limits with one changed, or null if <paramref name="bound"/> is not a limit this vital has.</summary>
+    /// <param name="bound">Property name, e.g. "WarnLow"; also the Setting of the command that changes it.</param>
+    public AlarmLimits? With(string bound, double value) => bound switch
+    {
+        nameof(WarnLow) when WarnLow is not null => this with { WarnLow = value },
+        nameof(WarnHigh) when WarnHigh is not null => this with { WarnHigh = value },
+        nameof(AlarmLow) when AlarmLow is not null => this with { AlarmLow = value },
+        nameof(AlarmHigh) when AlarmHigh is not null => this with { AlarmHigh = value },
+        _ => null,
+    };
+
+    /// <summary>Why these limits cannot be used, in plain words, or null if they are valid: alarm low ≤ warn low &lt; warn high ≤ alarm high.</summary>
+    public string? Validate()
+    {
+        var values = new[] { AlarmLow, WarnLow, WarnHigh, AlarmHigh }.OfType<double>().ToArray();
+        if (!values.All(double.IsFinite)) return $"{Label}: limits must be numbers.";
+        if (Unit == "%" && values.Any(v => v is < 0 or >= 100)) return $"{Label}: limits must be from 0 to below 100 %.";
+        if (values.Any(v => v < 0)) return $"{Label}: limits cannot be negative.";
+        if (WarnLow >= WarnHigh)
+            return $"{Label}: the low limit ({Format(WarnLow.Value)}) must be lower than the high limit ({Format(WarnHigh.Value)}).";
+        if (AlarmLow > WarnLow)
+            return $"{Label}: the alarm low limit ({Format(AlarmLow.Value)}) cannot be above the warn low limit ({Format(WarnLow.Value)}).";
+        if (AlarmHigh < WarnHigh)
+            return $"{Label}: the alarm high limit ({Format(AlarmHigh.Value)}) cannot be below the warn high limit ({Format(WarnHigh.Value)}).";
+        return null;
+    }
+
+    /// <summary>Limit as text, e.g. "0.85".</summary>
+    public static string Format(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 }
