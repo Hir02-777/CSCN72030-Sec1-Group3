@@ -8,7 +8,7 @@ using NeuroGuard.Data;
 namespace NeuroGuard.App.ViewModels;
 
 /// <summary>
-/// Logs page: one timeline of nurse actions (device controls, mode changes, alarm actions), newest first.
+/// Logs page: one timeline of nurse actions (device controls, mode changes, alarm actions) and patient location changes, newest first.
 /// Earlier sessions come from the database when the page is created; this session follows the bus.
 /// A command is shown as Applied unless a "command rejected:" warning for the same device, setting and value arrives
 /// within a few seconds, before or after it (devices that subscribed first reject before this page sees the command).
@@ -16,7 +16,7 @@ namespace NeuroGuard.App.ViewModels;
 public sealed partial class LogsViewModel : ObservableObject, IDisposable
 {
     /// <summary>Type filter choices.</summary>
-    public static readonly IReadOnlyList<string> TypeFilters = new[] { "All", "Controls", "Modes", "Alarm actions" };
+    public static readonly IReadOnlyList<string> TypeFilters = new[] { "All", "Controls", "Modes", "Alarm actions", "Locations" };
 
     /// <summary>Device filter choice that shows every device.</summary>
     public const string AllDevices = "All devices";
@@ -48,6 +48,7 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
             // Replay in time order; on equal times the command goes before its rejection.
             var messages = history.ControlActions().Select(m => (m.Timestamp, Rank: 0, Message: (IMessage)m))
                 .Concat(history.ModeChanges().Select(m => (m.Timestamp, Rank: 1, Message: (IMessage)m)))
+                .Concat(history.LocationChanges().Select(m => (m.Timestamp, Rank: 1, Message: (IMessage)m)))
                 .Concat(history.Alarms().Select(m => (m.Timestamp, Rank: 2, Message: (IMessage)m)))
                 .OrderBy(x => x.Timestamp).ThenBy(x => x.Rank);
             foreach (var (_, _, message) in messages) Handle(message);
@@ -59,6 +60,7 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
         {
             bus.Subscribe<ControlCommand>(m => post(() => { Handle(m); Refresh(); })),
             bus.Subscribe<ModeChangeMessage>(m => post(() => { Handle(m); Refresh(); })),
+            bus.Subscribe<LocationChangeMessage>(m => post(() => { Handle(m); Refresh(); })),
             bus.Subscribe<AlarmMessage>(m => post(() => { Handle(m); Refresh(); })),
         };
     }
@@ -67,7 +69,7 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
     public string Title => "Logs";
 
     /// <summary>Line under the title.</summary>
-    public string Subtitle => "Nurse actions · this session and earlier sessions";
+    public string Subtitle => "Nurse actions and location changes · this session and earlier sessions";
 
     /// <summary>Device filter choices: All devices, then every device that takes commands (more appear from history).</summary>
     public ObservableCollection<string> DeviceFilters { get; } = new() { AllDevices };
@@ -86,8 +88,8 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
     /// <summary>True when no entry passes the filters.</summary>
     public bool HasNoRows => Rows.Count == 0;
 
-    /// <summary>e.g. "8 actions".</summary>
-    public string CountText => Rows.Count == 1 ? "1 action" : $"{Rows.Count} actions";
+    /// <summary>e.g. "8 entries".</summary>
+    public string CountText => Rows.Count == 1 ? "1 entry" : $"{Rows.Count} entries";
 
     partial void OnTypeFilterChanged(string value) => Refresh();
 
@@ -108,6 +110,10 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
             case ModeChangeMessage m:
                 Add(new LogEntryViewModel(LogKind.Mode, m.Timestamp, m.NurseId, null, null,
                     $"Monitoring mode: {m.OldMode} → {m.NewMode}"));
+                break;
+            case LocationChangeMessage l:
+                Add(new LogEntryViewModel(LogKind.Location, l.Timestamp, "–", l.DeviceId, null,
+                    $"Location: {l.OldLocation} → {l.NewLocation}"));
                 break;
             case AlarmMessage a when a.Reason.StartsWith(RejectedPrefix, StringComparison.Ordinal):
                 if (a.State == AlarmState.Active && !TryReject(a)) _unmatchedRejections.Add(a);
@@ -159,6 +165,7 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
                 "Controls" => e.Kind == LogKind.Control,
                 "Modes" => e.Kind == LogKind.Mode,
                 "Alarm actions" => e.Kind == LogKind.AlarmAction,
+                "Locations" => e.Kind == LogKind.Location,
                 _ => true,
             })
             .Where(e => DeviceFilter == AllDevices || e.DeviceId == DeviceFilter)

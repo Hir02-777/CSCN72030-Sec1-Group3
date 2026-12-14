@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace NeuroGuard.App.ViewModels;
 
-/// <summary>Kind of nurse action on the Logs page.</summary>
+/// <summary>Kind of entry on the Logs page.</summary>
 public enum LogKind
 {
     /// <summary>A device setting change (ControlCommand to a device).</summary>
@@ -14,6 +14,9 @@ public enum LogKind
 
     /// <summary>Acknowledge / Silence / Escalate sent to the AlarmSystem.</summary>
     AlarmAction,
+
+    /// <summary>The patient moved (reported by the location tag, not a nurse).</summary>
+    Location,
 }
 
 /// <summary>One row of the Logs timeline. Commands start as Applied and turn Rejected when the device rejects them.</summary>
@@ -38,7 +41,7 @@ public sealed partial class LogEntryViewModel : ObservableObject
     /// <summary>When the nurse acted.</summary>
     public DateTime Time { get; }
 
-    /// <summary>Nurse who acted.</summary>
+    /// <summary>Nurse who acted, or "–" for a location change.</summary>
     public string NurseId { get; }
 
     /// <summary>Target device, or null for a mode change.</summary>
@@ -61,6 +64,7 @@ public sealed partial class LogEntryViewModel : ObservableObject
     {
         LogKind.Control => "Control",
         LogKind.Mode => "Mode",
+        LogKind.Location => "Location",
         _ => "Alarm action",
     };
 
@@ -79,5 +83,5 @@ public sealed partial class LogEntryViewModel : ObservableObject
     public bool IsApplied => Rejection is null;
 
     /// <summary>Result pill word.</summary>
-    public string ResultText => IsRejected ? "Rejected" : "Applied";
+    public string ResultText => IsRejected ? "Rejected" : Kind == LogKind.Location ? "Recorded" : "Applied";
 }

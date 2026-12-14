@@ -54,6 +54,13 @@ public sealed class DatabaseLogger : IDisposable
             NewMode   TEXT NOT NULL,
             NurseId   TEXT NOT NULL,
             Timestamp TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS LocationChanges (
+            Id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            DeviceId    TEXT NOT NULL,
+            PatientId   TEXT NOT NULL,
+            OldLocation TEXT NOT NULL,
+            NewLocation TEXT NOT NULL,
+            Timestamp   TEXT NOT NULL);
         """;
 
     private readonly SqliteConnection _connection;
@@ -127,6 +134,13 @@ public sealed class DatabaseLogger : IDisposable
                         VALUES ($p, $o, $n, $nurse, $ts);
                         """,
                         ("$p", m.PatientId), ("$o", m.OldMode), ("$n", m.NewMode), ("$nurse", m.NurseId), ("$ts", Iso(m.Timestamp)));
+                    break;
+                case LocationChangeMessage l:
+                    Execute("""
+                        INSERT INTO LocationChanges (DeviceId, PatientId, OldLocation, NewLocation, Timestamp)
+                        VALUES ($d, $p, $o, $n, $ts);
+                        """,
+                        ("$d", l.DeviceId), ("$p", l.PatientId), ("$o", l.OldLocation), ("$n", l.NewLocation), ("$ts", Iso(l.Timestamp)));
                     break;
             }
         }

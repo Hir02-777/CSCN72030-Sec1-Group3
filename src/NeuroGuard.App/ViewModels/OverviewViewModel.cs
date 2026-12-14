@@ -54,6 +54,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         CerebralBloodFlow = Row("CerebralBloodFlow");
         Motion = Row("Motion");
         HandFunction = Row("HandFunction");
+        Location = Row("LocationTag");
         Tick();
 
         _subscriptions = new[]
@@ -71,6 +72,11 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
             }),
             bus.Subscribe<DeviceReading>(r => _post(() => OnReading(r))),
             bus.Subscribe<AlarmMessage>(a => _post(() => OnAlarm(a))),
+            bus.Subscribe<ControlCommand>(c =>
+            {
+                if (c.DeviceId == Location?.DeviceId && c.Setting == Sprint2ScenarioRules.TreatmentStartSetting)
+                    _post(() => TreatmentStarted = true);
+            }),
         };
 
         VitalRowViewModel? Row(string type) =>
@@ -128,6 +134,23 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
     /// <summary>Hand-function (Box and Blocks score) row, if attached.</summary>
     public VitalRowViewModel? HandFunction { get; }
+
+    /// <summary>Patient location row with the time since the stroke alert, if a location tag is attached.</summary>
+    public VitalRowViewModel? Location { get; }
+
+    /// <summary>True once a treatment start is recorded for the current stroke alert.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RecordTreatmentStartCommand))]
+    private bool _treatmentStarted;
+
+    private double? _strokeMinutes; // latest time since the stroke alert
+
+    private bool CanRecordTreatmentStart => _strokeMinutes is not null && !TreatmentStarted;
+
+    /// <summary>Records that treatment started, which ends the door-to-needle warning for this stroke alert.</summary>
+    [RelayCommand(CanExecute = nameof(CanRecordTreatmentStart))]
+    private void RecordTreatmentStart() => _bus.Publish(new ControlCommand(Location!.DeviceId,
+        Sprint2ScenarioRules.TreatmentStartSetting, "not started", "started", _nurseId, _clock.Now));
 
     /// <summary>Heart-rate limits of the current mode, shown on the Heart Rate Range card.</summary>
     [ObservableProperty]
@@ -217,6 +240,12 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
         if (_rows.TryGetValue(reading.DeviceId, out var row)) row.ShowReading(reading);
         if (row is null) return;
         if (row == HeartRate) HeartRateValue = reading.Value;
+        if (row == Location)
+        {
+            if (reading.Value < _strokeMinutes) TreatmentStarted = false; // the timer restarted: a new stroke alert
+            _strokeMinutes = reading.Value;
+            RecordTreatmentStartCommand.NotifyCanExecuteChanged();
+        }
 
         var trend = row == HeartRate ? HeartRateTrend : row == BloodPressure ? SystolicTrend : row == SpO2 ? SpO2Trend : null;
         trend?.Add(reading.Value); // BP: Value is systolic
