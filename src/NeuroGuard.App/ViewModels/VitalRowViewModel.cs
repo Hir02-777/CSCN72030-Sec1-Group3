@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
@@ -14,10 +15,12 @@ public sealed partial class VitalRowViewModel : ObservableObject
         DeviceId = device.Id;
         Label = device.Name;
         _isMotion = device.DeviceType == "Motion";
+        _isHand = device.DeviceType == "HandFunction";
         Unit = _isMotion ? "" : device.Unit; // the state word needs no unit
     }
 
     private readonly bool _isMotion;
+    private readonly bool _isHand;
 
     /// <summary>Device this row shows.</summary>
     public string DeviceId { get; }
@@ -32,33 +35,51 @@ public sealed partial class VitalRowViewModel : ObservableObject
     [ObservableProperty]
     private string _valueText = "--";
 
+    /// <summary>Previous hand-function score, e.g. "previous 42"; empty for other devices and before a second score.</summary>
+    [ObservableProperty]
+    private string _previousText = "";
+
     /// <summary>Status from the AlertManager's alarms (devices themselves always report Normal).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsNormal), nameof(IsWarning), nameof(IsAlarm))]
     private DeviceStatus _status;
 
+    /// <summary>True from a hand-function test reminder until a score is recorded, even if the reminder is acknowledged.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(IsNormal), nameof(IsWarning))]
+    private bool _testDue;
+
     /// <summary>Status word for the pill (never colour alone).</summary>
     public string StatusText => Status switch
     {
         DeviceStatus.Alarm => "ALARM",
+        _ when TestDue => "Test due",
         DeviceStatus.Warning => "Warning",
         _ => "Normal",
     };
 
     /// <summary>True when the status is Normal.</summary>
-    public bool IsNormal => Status == DeviceStatus.Normal;
+    public bool IsNormal => Status == DeviceStatus.Normal && !TestDue;
 
     /// <summary>True when the status is Warning.</summary>
-    public bool IsWarning => Status == DeviceStatus.Warning;
+    public bool IsWarning => Status == DeviceStatus.Warning || (TestDue && !IsAlarm);
 
     /// <summary>True when the status is Alarm.</summary>
     public bool IsAlarm => Status == DeviceStatus.Alarm;
 
     /// <summary>Shows a new reading; motion states are shown as words ("In bed"), never as numbers.</summary>
-    public void ShowReading(DeviceReading reading) =>
-        ValueText = _isMotion ? MotionSensor.StateName(reading.Value) : reading.DisplayValue;
+    public void ShowReading(DeviceReading reading)
+    {
+        // The hand score's second value is the previous score, shown as its own text.
+        ValueText = _isMotion ? MotionSensor.StateName(reading.Value)
+            : _isHand ? (reading with { SecondaryValue = null }).DisplayValue
+            : reading.DisplayValue;
+        if (_isHand && reading.SecondaryValue is { } previous)
+            PreviousText = string.Create(CultureInfo.InvariantCulture, $"previous {previous:0.##}");
+    }
 
     private Guid? _alarmId; // alarm currently setting the status
+    private Guid? _reminderId; // reminder that set TestDue
 
     /// <summary>
     /// Active/Acknowledged/Silenced/Escalated → the alarm's severity; Cleared or resolved → Normal, but only for the alarm
@@ -66,6 +87,11 @@ public sealed partial class VitalRowViewModel : ObservableObject
     /// </summary>
     public void ApplyAlarm(AlarmMessage alarm)
     {
+        if (alarm.State == AlarmState.Active && alarm.Reason.StartsWith(HandFunctionAssessor.ReminderPrefix, StringComparison.Ordinal))
+            (_reminderId, TestDue) = (alarm.AlarmId, true);
+        else if (alarm.State == AlarmState.Cleared && alarm.AlarmId == _reminderId && alarm.Source == DeviceId)
+            TestDue = false; // cleared by the assessor: a score was recorded (an acknowledgement comes from the AlarmSystem)
+
         if (alarm.State is AlarmState.Cleared or AlarmState.ResolvedNotAcknowledged)
         {
             if (_alarmId != alarm.AlarmId) return;

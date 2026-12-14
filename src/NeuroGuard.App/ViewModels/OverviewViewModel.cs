@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using NeuroGuard.Core.Devices;
 using NeuroGuard.Core.Messaging;
 using NeuroGuard.Core.Time;
+using NeuroGuard.Devices;
 using NeuroGuard.Monitoring;
 
 namespace NeuroGuard.App.ViewModels;
@@ -128,6 +129,23 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
     /// <summary>Hand-function (Box and Blocks score) row, if attached.</summary>
     public VitalRowViewModel? HandFunction { get; }
+
+    /// <summary>Box and Blocks score being entered, or null.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveScoreCommand))]
+    private decimal? _scoreEntry;
+
+    private bool CanSaveScore => ScoreEntry is not null;
+
+    /// <summary>Sends the entered score to the hand-function assessor.</summary>
+    [RelayCommand(CanExecute = nameof(CanSaveScore))]
+    private void SaveScore()
+    {
+        if (HandFunction is not { } hand || ScoreEntry is not { } score) return;
+        ScoreEntry = null;
+        _bus.Publish(new ControlCommand(hand.DeviceId, HandFunctionAssessor.ScoreSetting, hand.ValueText,
+            score.ToString(CultureInfo.InvariantCulture), _nurseId, _clock.Now));
+    }
 
     /// <summary>Heart-rate limits of the current mode, shown on the Heart Rate Range card.</summary>
     [ObservableProperty]
