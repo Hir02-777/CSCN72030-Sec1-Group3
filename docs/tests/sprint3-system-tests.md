@@ -22,7 +22,9 @@ The standard VSTest launcher timed out connecting to its test host on this machi
 
 ## Defects
 
-### IV blockage and low volume produce telemetry without an alarm — open
+### IV blockage and low volume produce telemetry without an alarm — fixed
+
+**Fix.** `Sprint2ScenarioRules` now runs in the app and turns pump telemetry into separate IV volume and IV blockage readings. Covered by `LocationTimerAndScenarioWiringTests` with the shipped CSV.
 
 1. Start the app with a fresh database in Critical mode and allow the shipped pump CSV to replay for at least one full cycle (8 seconds).
 2. Close the app. In `Readings`, filter for `DeviceId = 'IV-01'`. Compare rows with `TextValue = 'Blocked'` or `SecondaryValue < 10` against `Alarms`.
@@ -32,7 +34,9 @@ The standard VSTest launcher timed out connecting to its test host on this machi
 
 **Proposed fix.** Connect pump telemetry to the low-volume and blockage rules, tracking each condition independently. Verify that the shipped CSV raises and clears each alarm and that the events reach SQLite without duplicates.
 
-### Overdue location produces a reading without an alarm — open
+### Overdue location produces a reading without an alarm — fixed
+
+**Fix.** `LOC-01` raises a Warning past 60 minutes in every mode until a treatment start is recorded (US-9). It has no Alarm level, as the SRS asks for a warning. Covered by `LocationTimerAndScenarioWiringTests`.
 
 1. In the same replay, inspect `Readings` for `DeviceId = 'LOC-01'` and `Value > 60`.
 2. Compare those readings with location events in `Alarms`. The run recorded two readings over 60 minutes and no location alarm.

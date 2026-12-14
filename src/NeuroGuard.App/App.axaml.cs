@@ -40,7 +40,7 @@ public partial class App : Application
             var version = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "dev";
             Action<Action> post = a => Dispatcher.UIThread.Post(a);
 
-            // Applies the mode (limits, read interval, reminder schedule) now and on every ModeChangeMessage.
+            // Applies the mode (limits with the scenario rules, read interval, reminder schedule) now and on every ModeChangeMessage.
             var session = new MonitoringSession(bus, devices, alertManager);
             // Pages are created before the devices start, so history holds earlier sessions only and this session comes from the bus.
             var overview = new OverviewViewModel(bus, devices, SystemClock.Instance, post, NurseId);

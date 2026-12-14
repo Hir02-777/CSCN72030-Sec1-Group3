@@ -31,7 +31,7 @@ public class MonitoringModeTests
             bus.Publish(new ModeChangeMessage("P003", MonitoringModes.Default.Name, name, "N001", clock.Now));
         Assert.AreEqual(TimeSpan.FromSeconds(seconds), hand.Interval);
         Assert.IsFalse(hand.IsRunning);
-        Assert.AreSame(profile.Limits, alerts.Limits);
+        CollectionAssert.IsSubsetOf(profile.Limits.ToArray(), alerts.Limits.ToArray()); // plus the scenario rules
         Assert.AreEqual(clock.Now.AddMinutes(reminderMinutes), hand.NextTestDue);
         clock.Now = hand.NextTestDue.AddSeconds(-1);
         hand.ReadNext();
@@ -117,7 +117,7 @@ public class MonitoringModeTests
         Assert.IsFalse(overview.HasPending);
         Assert.AreEqual(0, events.Count);
         Assert.AreEqual("Acute", overview.Mode);
-        Assert.AreSame(MonitoringModes.Acute.Limits, alerts.Limits);
+        CollectionAssert.IsSubsetOf(MonitoringModes.Acute.Limits.ToArray(), alerts.Limits.ToArray());
         Assert.AreSame(alerts.Limits["HeartRate"], overview.HeartRateLimits);
         Assert.AreEqual(TimeSpan.FromSeconds(5), hand.Interval);
         Assert.AreEqual(due, hand.NextTestDue);

@@ -32,12 +32,15 @@ Types that are not merged yet are registered but skipped at start-up with a warn
 | BED-01 | SmartBed | `SmartBed` | `smart_bed.csv` | ° | `HeadAngleDegrees` (0–45) | Sprint 2 |
 | ALM-01 | AlarmSystem | `AlarmSystem` | – | – | `Acknowledge` / `Silence` (2 min) / `Escalate` | Sprint 2 |
 | TEMP-01 | Thermometer | – | – | – | – | Pending (Marcus, S2-02) |
-| LOC-01 | LocationTag | `LocationTag` | `location.csv` | min | - | Sprint 2 telemetry (S2-04) |
+| LOC-01 | LocationTag | `LocationTag` | `location.csv` | min | `TreatmentStart` (Overview button, handled by the scenario rules) | Sprint 2 telemetry (S2-04), Sprint 3 timer (US-9) |
 | IV-01 | InfusionPump | `InfusionPump` | `infusion_pump.csv` | mL/h | `RateMlPerHour` (0-250, simulated range) | Sprint 2 (S2-04, S2-06) |
 | O2-01 | OxygenValve | – | – | – | placeholder card on Controls | Pending (teammate) |
 | LIGHT-01 | RoomLight | `RoomLight` | `room_light.csv` | % | `BrightnessPercent` (0-100) | Sprint 2 (S2-06) |
 
 Alarm limits for the vital signs are in `src/NeuroGuard.Monitoring/DraftLimits.cs` (draft values, team to confirm).
+`Sprint2ScenarioRules` adds the scenario limits in every mode: IV blocked (Alarm), IV volume left (Warning below 25 %,
+Alarm below 10 %, draft) and the door-to-needle timer (Warning past 60 minutes since the stroke alert until a treatment
+start is recorded). Location changes are saved in the `LocationChanges` table and listed on the Logs page.
 
 ## Tech
 
