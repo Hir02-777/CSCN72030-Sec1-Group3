@@ -23,6 +23,7 @@
         <StackPanel Orientation="Horizontal" Spacing="4">
           <TextBlock Classes="value" Text="{Binding ValueText}" />
           <TextBlock Classes="unit" Text="{Binding Unit}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+          <TextBlock Classes="unit" Text="{Binding PreviousText}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
         </StackPanel>
       </StackPanel>
     </DataTemplate>
@@ -153,7 +154,22 @@
             <Border Grid.Row="4" Grid.Column="2" Classes="row">
               <Grid ColumnDefinitions="*,Auto">
                 <ContentControl Content="{Binding HandFunction}" ContentTemplate="{StaticResource VitalRowTemplate}" />
-                <Border Grid.Column="1" Classes="tile yellow"><PathIcon Data="{StaticResource Icon.Ruler}" /></Border>
+                <!-- US-10: takes the icon's place so the tile keeps its height -->
+                <Button x:Name="EnterScoreButton" Grid.Column="1" Classes="secondary" Padding="8,4" Content="Enter score"
+                        VerticalAlignment="Center" ToolTip.Tip="Record a Box and Blocks test">
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                      <StackPanel Spacing="8">
+                        <TextBlock Classes="cardTitle" Text="Box and Blocks score" />
+                        <TextBlock Classes="caption" Text="Blocks moved in one minute (0–150)" />
+                        <NumericUpDown Value="{Binding ScoreEntry}" Minimum="0" Maximum="150" Increment="1" FormatString="0"
+                                       ParsingNumberStyle="None" AutomationProperties.Name="Box and Blocks score" />
+                        <Button Classes="primary" Content="Save score" HorizontalAlignment="Right" IsDefault="True"
+                                Command="{Binding SaveScoreCommand}" Click="OnScoreSaved" />
+                      </StackPanel>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
               </Grid>
             </Border>
             <Border Grid.Row="6" Grid.Column="2" Classes="row">

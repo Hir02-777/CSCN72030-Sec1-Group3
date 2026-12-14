@@ -47,10 +47,14 @@ public abstract class ControllableSensor : SensorBase, IControllable, IDisposabl
     /// <summary>Validates and applies a command for a known setting. Returns null on success, else why it was rejected.</summary>
     protected abstract string? TryApply(ControlCommand command);
 
-    /// <summary>Publishes an Active Warning raised by this device.</summary>
-    protected void RaiseWarning(double value, string limit, string reason, string? nurseId = null) =>
-        Bus.Publish(new AlarmMessage(Guid.NewGuid(), Id, PatientId, value, limit, AlarmSeverity.Warning, AlarmState.Active,
-            nurseId, Clock.Now, reason, Source: Id));
+    /// <summary>Publishes an Active Warning raised by this device and returns it.</summary>
+    protected AlarmMessage RaiseWarning(double value, string limit, string reason, string? nurseId = null)
+    {
+        var warning = new AlarmMessage(Guid.NewGuid(), Id, PatientId, value, limit, AlarmSeverity.Warning, AlarmState.Active,
+            nurseId, Clock.Now, reason, Source: Id);
+        Bus.Publish(warning);
+        return warning;
+    }
 
     /// <summary>Stops listening for commands.</summary>
     public void Dispose()

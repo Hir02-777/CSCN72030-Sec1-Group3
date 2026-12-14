@@ -172,6 +172,7 @@ public sealed partial class AlarmItemViewModel : ObservableObject
     /// <summary>Applies a later message about this alarm (Acknowledged, Silenced, Escalated, Active again, resolved or Cleared).</summary>
     public void Apply(AlarmMessage message)
     {
+        if (State == AlarmState.Cleared) return; // a cleared alarm stays cleared
         if (message.State == AlarmState.Cleared)
         {
             if (State == AlarmState.ResolvedNotAcknowledged && message.NurseId is not null) LastNurse = AcknowledgedBy = message.NurseId;
@@ -179,7 +180,6 @@ public sealed partial class AlarmItemViewModel : ObservableObject
             State = AlarmState.Cleared;
             return;
         }
-        if (State == AlarmState.Cleared) return; // a cleared alarm stays cleared
 
         if (message.State == AlarmState.Acknowledged) LastNurse = AcknowledgedBy = message.NurseId;
         else if (message.State is AlarmState.Silenced or AlarmState.Escalated) LastNurse = ActionBy = message.NurseId;

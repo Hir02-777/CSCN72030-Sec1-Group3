@@ -28,7 +28,7 @@ Types that are not merged yet are registered but skipped at start-up with a warn
 | OX-01 | SpO2 | `PulseOximeter` | `spo2.csv` | % | – | Sprint 1 |
 | CBF-01 | CerebralBloodFlow | `CerebralBloodFlowSensor` | `cerebral_blood_flow.csv` | index | – | Sprint 2 |
 | MOT-01 | Motion | `MotionSensor` | `motion.csv` (0 In bed, 1 Restless, 2 Bed exit) | state | – | Sprint 2 |
-| HFA-01 | HandFunction | `HandFunctionAssessor` | `hand_function.csv` | blocks/min | `TestScheduleMinutes` (60–480) | Sprint 2 |
+| HFA-01 | HandFunction | `HandFunctionAssessor` | `hand_function.csv` | blocks/min | `TestScheduleMinutes` (60–480), `BoxAndBlocksScore` (0–150, entered on the Overview) | Sprint 2, Sprint 3 (US-10) |
 | BED-01 | SmartBed | `SmartBed` | `smart_bed.csv` | ° | `HeadAngleDegrees` (0–45) | Sprint 2 |
 | ALM-01 | AlarmSystem | `AlarmSystem` | – | – | `Acknowledge` / `Silence` (2 min) / `Escalate` | Sprint 2 |
 | TEMP-01 | Thermometer | – | – | – | – | Pending (Marcus, S2-02) |
