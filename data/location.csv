@@ -1,9 +1,8 @@
-seconds,location,elapsed_minutes
-0,Room 3,0
-1,Transfer corridor,20
-2,CT scan,40
-3,CT scan,55
-4,CT scan,59
-5,CT scan,60
-6,Room 3,61
-7,Treatment room,65
+# Simulated patient locations for Bed 3 (patient P003). The app starts 55 minutes after the stroke alert, so the 60-minute
+# warning appears about 5 minutes later. The clock moves the patient on; the last location stays.
+minutes_since_stroke_alert,location
+55,CT scan
+58,Transfer corridor
+62,Room 3
+70,Treatment room
+80,Room 3

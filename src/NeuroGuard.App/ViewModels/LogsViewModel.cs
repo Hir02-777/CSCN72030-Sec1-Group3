@@ -9,14 +9,17 @@ namespace NeuroGuard.App.ViewModels;
 
 /// <summary>
 /// Logs page: one timeline of nurse actions (device controls, mode changes, alarm actions) and patient location changes, newest first.
+/// It opens on the nurse actions; location changes have their own filter.
 /// Earlier sessions come from the database when the page is created; this session follows the bus.
 /// A command is shown as Applied unless a "command rejected:" warning for the same device, setting and value arrives
 /// within a few seconds, before or after it (devices that subscribed first reject before this page sees the command).
 /// </summary>
 public sealed partial class LogsViewModel : ObservableObject, IDisposable
 {
-    /// <summary>Type filter choices.</summary>
-    public static readonly IReadOnlyList<string> TypeFilters = new[] { "All", "Controls", "Modes", "Alarm actions", "Locations" };
+    private const string NurseActions = "Nurse actions";
+
+    /// <summary>Type filter choices; the first is the default.</summary>
+    public static readonly IReadOnlyList<string> TypeFilters = new[] { NurseActions, "All", "Controls", "Modes", "Alarm actions", "Locations" };
 
     /// <summary>Device filter choice that shows every device.</summary>
     public const string AllDevices = "All devices";
@@ -76,7 +79,7 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
 
     /// <summary>Selected type filter.</summary>
     [ObservableProperty]
-    private string _typeFilter = "All";
+    private string _typeFilter = NurseActions;
 
     /// <summary>Selected device filter.</summary>
     [ObservableProperty]
@@ -162,6 +165,7 @@ public sealed partial class LogsViewModel : ObservableObject, IDisposable
         Rows.SyncTo(_all
             .Where(e => TypeFilter switch
             {
+                NurseActions => e.Kind != LogKind.Location,
                 "Controls" => e.Kind == LogKind.Control,
                 "Modes" => e.Kind == LogKind.Mode,
                 "Alarm actions" => e.Kind == LogKind.AlarmAction,

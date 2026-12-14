@@ -18,7 +18,10 @@ public sealed class Sprint2ScenarioRules : IDisposable
     private static readonly AlarmLimits IVLevel = new("IV volume left", "%", 25, null, 10, null);
 
     /// <summary>Minutes since the stroke alert: warn &gt; 60 (SRS US-9).</summary>
-    private static readonly AlarmLimits DoorToNeedle = new("No treatment after", "min", null, 60, null, null);
+    private static readonly AlarmLimits DoorToNeedle = new("No treatment after", "min", null, 60, null, null)
+    {
+        AlarmReason = "No treatment start 60 min after the stroke alert",
+    };
 
     private readonly object _gate = new(); // device timer threads and the UI thread both get here
     private readonly IDisposable[] _subscriptions;
