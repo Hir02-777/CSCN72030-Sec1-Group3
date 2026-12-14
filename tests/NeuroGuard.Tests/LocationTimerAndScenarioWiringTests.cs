@@ -75,30 +75,22 @@ public class LocationTimerAndScenarioWiringTests
     // --- IV rules ---
 
     [TestMethod]
-    public void BlockedIv_FromTheShippedCsv_RaisesOneAlarm_ThatEndsWhenFlowReturns()
+    public void Iv_FromTheShippedCsv_RaisesEachAlarmOnce_AndEndsItWithTheNextBag()
     {
-        Read("InfusionPump", 6); // two blocked lines
+        Read("InfusionPump", 400); // under 7 minutes in Critical mode: blockage, low bag, new bag
         Assert.AreEqual((AlarmSeverity.Alarm, "IV blockage detected"),
             (Raised("P003-IVBlocked").Single().Severity, Raised("P003-IVBlocked").Single().Reason));
-        Read("InfusionPump");
-        Assert.AreEqual(AlarmState.ResolvedNotAcknowledged, _alarms.Last(a => a.DeviceId == "P003-IVBlocked").State);
-    }
-
-    [TestMethod]
-    public void LowIvVolume_FromTheShippedCsv_WarnsThenAlarms_AndEndsWhenTheBagIsFull()
-    {
-        Read("InfusionPump", 8); // 100, 75, 10, 9, 8, 8, 8, 0 %
         CollectionAssert.AreEqual(new[] { (AlarmSeverity.Warning, "below 25"), (AlarmSeverity.Alarm, "below 10") },
             Raised("P003-IVLevel").Select(a => (a.Severity, a.Limit)).ToArray());
-        Read("InfusionPump"); // loops to 100 %
-        Assert.AreEqual(AlarmState.ResolvedNotAcknowledged, _alarms.Last(a => a.DeviceId == "P003-IVLevel").State);
+        foreach (var id in new[] { "P003-IVBlocked", "P003-IVLevel" })
+            Assert.AreEqual(AlarmState.ResolvedNotAcknowledged, _alarms.Last(a => a.DeviceId == id).State);
     }
 
     [TestMethod]
     public void ScenarioRules_KeepWorkingAfterAModeChange()
     {
         Mode("Critical", "Stable");
-        Read("InfusionPump", 5);
+        Read("InfusionPump", 60);
         Location("CT scan", 61);
         Assert.AreEqual(1, Raised("P003-IVBlocked").Length);
         Assert.AreEqual(1, Raised("LOC-01").Length);
@@ -109,12 +101,13 @@ public class LocationTimerAndScenarioWiringTests
     [TestMethod]
     public void Overview_ShowsLocation_TimeSinceStrokeAlert_AndTimeSpentThere()
     {
-        Read("LocationTag", 6); // CT scan from minute 40 to 60
+        Location("CT scan", 40);
+        Location("CT scan", 60.99);
         var tile = _overview.Location!;
         Assert.AreEqual(("Location: CT scan", "60", "min since stroke alert", "20 min here"),
             (tile.Label, tile.ValueText, tile.Unit, tile.DetailText));
 
-        Read("LocationTag"); // Room 3 at minute 61
+        Location("Room 3", 61.02);
         Assert.AreEqual(("Location: Room 3", "61", "0 min here"), (tile.Label, tile.ValueText, tile.DetailText));
     }
 
@@ -194,12 +187,36 @@ public class LocationTimerAndScenarioWiringTests
         Assert.AreEqual(DeviceStatus.Warning, _overview.Location!.Status);
     }
 
+    [TestMethod]
+    public void RunningApp_TimerRisesSteadily_AndWarnsOnceUntilTreatmentIsRecorded()
+    {
+        var minutes = new List<double>();
+        _bus.Subscribe<DeviceReading>(r => { if (r.DeviceId == "LOC-01") minutes.Add(r.Value); });
+        for (var s = 0; s < 15 * 60; s++)
+        {
+            if (s == 10 * 60) Mode("Critical", "Acute"); // must not restart the warning
+            Read("LocationTag");
+            _clock.Now = _clock.Now.AddSeconds(1);
+        }
+        Assert.IsTrue(minutes.Zip(minutes.Skip(1)).All(p => Math.Abs(p.Second - p.First - 1 / 60.0) < 1e-6), "one second per second");
+        var warning = _alarms.Single(a => a.DeviceId == "LOC-01");
+        Assert.AreEqual((AlarmState.Active, AlarmSeverity.Warning, "No treatment start 60 min after the stroke alert"),
+            (warning.State, warning.Severity, warning.Reason));
+        Assert.IsTrue(warning.Value is > 60 and < 60.1, "raised as soon as 60 minutes have passed");
+
+        _overview.RecordTreatmentStartCommand.Execute(null);
+        Read("LocationTag", 5);
+        CollectionAssert.AreEqual(new[] { AlarmState.Active, AlarmState.Cleared },
+            _alarms.Where(a => a.DeviceId == "LOC-01").Select(a => a.State).ToArray());
+    }
+
     // --- US-9: location changes logged ---
 
     [TestMethod]
     public void LocationChanges_AreSavedAndShownInTheLogs_OncePerMove()
     {
-        Read("LocationTag", 7); // Room 3, corridor, CT scan ×4, Room 3
+        foreach (var place in new[] { "Room 3", "Transfer corridor", "CT scan", "CT scan", "CT scan", "Room 3", "Room 3" })
+            Location(place, 30);
         var expected = new[] { ("Room 3", "Transfer corridor"), ("Transfer corridor", "CT scan"), ("CT scan", "Room 3") };
         var history = new DatabaseHistory(_dbPath);
         CollectionAssert.AreEqual(expected, history.LocationChanges().Select(c => (c.OldLocation, c.NewLocation)).ToArray());
@@ -210,6 +227,7 @@ public class LocationTimerAndScenarioWiringTests
         Assert.IsTrue(_logs.Rows.Any(r => r.Description == "Location: CT scan → Room 3" && r.KindText == "Location" && r.DeviceId == "LOC-01"));
 
         using var nextSession = new LogsViewModel(new MessageBus(), _devices, a => a(), history);
+        nextSession.TypeFilter = "Locations";
         Assert.AreEqual(3, nextSession.Rows.Count, "earlier location changes are loaded from the database");
     }
 }

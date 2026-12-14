@@ -44,7 +44,9 @@ On Settings a nurse can change the limits of a vital for this patient (US-8): co
 mode's defaults when the monitoring mode changes.
 `Sprint2ScenarioRules` adds the scenario limits in every mode: IV blocked (Alarm), IV volume left (Warning below 25 %,
 Alarm below 10 %, draft) and the door-to-needle timer (Warning past 60 minutes since the stroke alert until a treatment
-start is recorded). Location changes are saved in the `LocationChanges` table and listed on the Logs page.
+start is recorded). The timer is real elapsed time: `location.csv` lists the minutes since the stroke alert at which the
+patient moves, and its first row (55) is how long ago the alert was when the app starts. Location changes are saved in the
+`LocationChanges` table and listed on the Logs page under the type filter Locations (the page opens on the nurse actions).
 
 ## Tech
 

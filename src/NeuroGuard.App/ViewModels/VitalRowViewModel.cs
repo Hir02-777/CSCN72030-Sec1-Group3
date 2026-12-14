@@ -82,6 +82,7 @@ public sealed partial class VitalRowViewModel : ObservableObject
     {
         // The hand score's second value is the previous score, shown as its own text.
         ValueText = _isMotion ? MotionSensor.StateName(reading.Value)
+            : _isLocation ? Math.Floor(reading.Value).ToString("0", CultureInfo.InvariantCulture) // whole minutes passed
             : _isHand ? (reading with { SecondaryValue = null }).DisplayValue
             : reading.DisplayValue;
         if (_isHand && reading.SecondaryValue is { } previous)
@@ -92,7 +93,7 @@ public sealed partial class VitalRowViewModel : ObservableObject
         _place = reading.TextValue;
         _minutes = reading.Value;
         Label = $"Location: {_place}";
-        DetailText = string.Create(CultureInfo.InvariantCulture, $"{_minutes - _arrived:0.##} min here");
+        DetailText = string.Create(CultureInfo.InvariantCulture, $"{Math.Floor(_minutes - _arrived):0} min here");
     }
 
     private Guid? _alarmId; // alarm currently setting the status

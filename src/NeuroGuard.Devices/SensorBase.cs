@@ -69,6 +69,9 @@ public abstract class SensorBase : IDevice
     /// <summary>The bus this device publishes on.</summary>
     protected IMessageBus Bus => _bus;
 
+    /// <summary>The data lines, for a device that does not replay them one per reading.</summary>
+    protected IReadOnlyList<(int LineNumber, string Text)> Rows => _rows;
+
     /// <summary>The device's clock.</summary>
     protected IClock Clock => _clock;
 
@@ -96,7 +99,7 @@ public abstract class SensorBase : IDevice
             : throw new FormatException($"column {index + 1} is missing or not a number");
 
     /// <inheritdoc />
-    public bool ReadNext()
+    public virtual bool ReadNext()
     {
         (int LineNumber, string Text) row;
         lock (_gate)
@@ -108,11 +111,11 @@ public abstract class SensorBase : IDevice
         DeviceReading reading;
         try
         {
-            reading = ParseReading(row.Text.Split(',', StringSplitOptions.TrimEntries));
+            reading = ParseReading(Fields(row.Text));
         }
         catch (FormatException ex)
         {
-            _onWarning?.Invoke($"{Id}: skipped malformed line {row.LineNumber} \"{row.Text}\" ({ex.Message})");
+            WarnMalformed(row, ex);
             return false;
         }
 
@@ -120,6 +123,13 @@ public abstract class SensorBase : IDevice
         OnPublished(reading);
         return true;
     }
+
+    /// <summary>Splits a data line into trimmed columns.</summary>
+    protected static string[] Fields(string line) => line.Split(',', StringSplitOptions.TrimEntries);
+
+    /// <summary>Reports a data line that is skipped.</summary>
+    protected void WarnMalformed((int LineNumber, string Text) row, FormatException ex) =>
+        _onWarning?.Invoke($"{Id}: skipped malformed line {row.LineNumber} \"{row.Text}\" ({ex.Message})");
 
     /// <summary>Called after each reading is published; lets a device react to its own data (e.g. score drops).</summary>
     protected virtual void OnPublished(DeviceReading reading) { }

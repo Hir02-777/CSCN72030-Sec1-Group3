@@ -27,7 +27,7 @@ public class TelemetryPersistenceTests
         {
             // An apostrophe in the name also checks that text is passed as a SQL parameter.
             var tag = new LocationTag("LOC-01", "P003",
-                new[] { "seconds,location,elapsed_minutes", "0,Patient's room,61" }, bus);
+                new[] { "minutes_since_stroke_alert,location", "61,Patient's room" }, bus, new FixedClock(new DateTime(2026, 11, 19, 9, 0, 0)));
             var pump = new InfusionPump("IV-01", "P003",
                 new[] { "seconds,rate_ml_per_hour,remaining_percent,blocked", "0,0,8,1" }, bus);
             Assert.IsTrue(tag.ReadNext());

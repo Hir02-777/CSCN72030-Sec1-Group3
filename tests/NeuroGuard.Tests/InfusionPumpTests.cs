@@ -65,19 +65,18 @@ public class InfusionPumpTests
     }
 
     [TestMethod]
-    public void ShippedCsv_Loops_AndContainsLowAndBlockedIvScenarios()
+    public void ShippedCsv_VolumeFallsSteadily_WithOneNewBagAndOneBlockagePerLoop()
     {
         var warnings = new List<string>();
-        var pump = new InfusionPump("IV-01", "P003",
-            Path.Combine(AppContext.BaseDirectory, "data", "infusion_pump.csv"), _bus, onWarning: warnings.Add);
-        // The eight-row sample is replayed twice, proving EOF looping as well as parsing.
-        for (int i = 0; i < 16; i++) Assert.IsTrue(pump.ReadNext());
+        var path = Path.Combine(AppContext.BaseDirectory, "data", "infusion_pump.csv");
+        var rows = File.ReadAllLines(path).Count(l => l.Length > 0 && char.IsDigit(l[0]));
+        var pump = new InfusionPump("IV-01", "P003", path, _bus, onWarning: warnings.Add);
+        for (var i = 0; i <= rows; i++) Assert.IsTrue(pump.ReadNext()); // one loop and the first row again
         Assert.AreEqual(0, warnings.Count);
-        Assert.IsTrue(_readings.Any(r => r.SecondaryValue < 10));
-        Assert.IsTrue(_readings.Any(r => r.TextValue == "Blocked"));
-        Assert.IsTrue(_readings.Any(r => r.SecondaryValue == 100));
-        Assert.IsTrue(_readings.Any(r => r.SecondaryValue == 0));
-        CollectionAssert.AreEqual(_readings.Take(8).Select(r => (r.Value, r.SecondaryValue, r.TextValue)).ToArray(),
-            _readings.Skip(8).Select(r => (r.Value, r.SecondaryValue, r.TextValue)).ToArray());
+
+        var steps = _readings.Zip(_readings.Skip(1), (a, b) => b.SecondaryValue!.Value - a.SecondaryValue!.Value).ToArray();
+        Assert.AreEqual(100.0, steps.Single(d => d > 0), "only a new bag raises the volume, from empty to full");
+        Assert.IsTrue(steps.All(d => d is 100 or 0 or -1), "otherwise it falls 1 % at a time, also across the end of the file");
+        Assert.AreEqual(1, _readings.Zip(_readings.Skip(1)).Count(p => p.First.TextValue != "Blocked" && p.Second.TextValue == "Blocked"));
     }
 }

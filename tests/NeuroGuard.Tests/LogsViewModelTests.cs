@@ -69,6 +69,25 @@ public class LogsViewModelTests
     }
 
     [TestMethod]
+    public void DefaultView_ShowsEveryNurseAction_ButNoLocationChanges()
+    {
+        using var page = new LogsViewModel(_bus, Array.Empty<IDevice>(), a => a());
+        _bus.Publish(Bed("30", "35", 1));
+        _bus.Publish(new ModeChangeMessage("P003", "Critical", "Stable", "N001", T.AddSeconds(2)));
+        _bus.Publish(new ControlCommand("ALM-01", "Acknowledge", "Active", Guid.NewGuid().ToString(), "N001", T.AddSeconds(3)));
+        _bus.Publish(new LocationChangeMessage("LOC-01", "P003", "CT scan", "Room 3", T.AddSeconds(4)));
+
+        Assert.AreEqual("Nurse actions", page.TypeFilter);
+        Assert.AreEqual("Nurse actions", LogsViewModel.TypeFilters[0]);
+        CollectionAssert.AreEqual(new[] { "Alarm action", "Mode", "Control" }, page.Rows.Select(r => r.KindText).ToArray());
+
+        page.TypeFilter = "Locations";
+        CollectionAssert.AreEqual(new[] { "Location" }, page.Rows.Select(r => r.KindText).ToArray());
+        page.TypeFilter = "All";
+        Assert.AreEqual(4, page.Rows.Count);
+    }
+
+    [TestMethod]
     public void TypeAndDeviceFilters_Combine()
     {
         using var page = new LogsViewModel(_bus, Array.Empty<IDevice>(), a => a());
